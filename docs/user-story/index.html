@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protótipo — User Stories</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">US</div>
+      <div>
+        <strong>Projeto Sistema</strong>
+        <span>Protótipo navegável</span>
+      </div>
+    </div>
+    <nav>
+      <a href="#visao-geral">Visão geral</a>
+      <a href="#historias">User Stories</a>
+      <a href="#fluxos">Fluxos</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="visao-geral">
+      <div>
+        <span class="eyebrow">DOCUMENTAÇÃO DO PROTÓTIPO</span>
+        <h1>User Stories &amp;<br><span>Protótipo navegável</span></h1>
+        <p>
+          Representação inicial da solução para validação com os stakeholders,
+          contemplando necessidades, regras de negócio, fluxos principais e situações alternativas.
+        </p>
+        <p><b>Giovanni Suppo - 10438719</b></p>
+        <p><b>Henrique Durão - 10438068</b></p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#historias">Explorar histórias</a>
+          <a class="btn secondary" href="#fluxos">Ver fluxos</a>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="mini-header">
+          <span>STATUS DO PROJETO</span>
+          <span class="status"><i></i> Em validação</span>
+        </div>
+        <div class="progress-row">
+          <strong>Progresso das histórias</strong>
+          <strong>5/6</strong>
+        </div>
+        <div class="progress"><span></span></div>
+        <div class="stats">
+          <div><strong>6</strong><small>User Stories</small></div>
+          <div><strong>3</strong><small>Must Have</small></div>
+          <div><strong>8</strong><small>Fluxos</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="historias">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">01 — REQUISITOS</span>
+          <h2>User Stories</h2>
+        </div>
+        <p>Histórias priorizadas conforme MoSCoW e relacionadas às interfaces do protótipo.</p>
+      </div>
+
+      <div class="stories">
+        <article class="story must">
+          <div class="story-top">
+            <span class="story-id">US01</span>
+            <span class="priority">MUST</span>
+          </div>
+          <h3>Acessar o sistema</h3>
+          <p class="as">Como <b>participante</b>, quero realizar login para acessar as funcionalidades disponíveis de acordo com minhas permissões.</p>
+          <div class="benefit"><b>Benefício:</b> garantir acesso seguro às informações e funcionalidades.</div>
+          <div class="criteria">
+            <h4>Critérios de aceitação</h4>
+            <ul>
+              <li>Credenciais válidas direcionam para o dashboard.</li>
+              <li>Credenciais inválidas exibem mensagem de erro.</li>
+              <li>Campos obrigatórios são validados antes do envio.</li>
+              <li>Usuários sem permissão recebem acesso negado.</li>
+            </ul>
+          </div>
+          <div class="screens"><b>Telas:</b> Login · Erro · Dashboard · Acesso negado</div>
+        </article>
+
+        <article class="story must">
+          <div class="story-top">
+            <span class="story-id">US02</span>
+            <span class="priority">MUST</span>
+          </div>
+          <h3>Acessar o sistema</h3>
+          <p class="as">Como <b>usuário</b>, quero realizar login para acessar as funcionalidades disponíveis de acordo com minhas permissões.</p>
+          <div class="benefit"><b>Benefício:</b> garantir acesso seguro às informações e funcionalidades.</div>
+          <div class="criteria">
+            <h4>Critérios de aceitação</h4>
+            <ul>
+              <li>Credenciais válidas direcionam para o dashboard.</li>
+              <li>Credenciais inválidas exibem mensagem de erro.</li>
+              <li>Campos obrigatórios são validados antes do envio.</li>
+              <li>Usuários sem permissão recebem acesso negado.</li>
+            </ul>
+          </div>
+          <div class="screens"><b>Telas:</b> Login · Erro · Dashboard · Acesso negado</div>
+        </article>
+
+        <article class="story must">
+          <div class="story-top">
+            <span class="story-id">US03</span>
+            <span class="priority">MUST</span>
+          </div>
+          <h3>Cadastrar informação</h3>
+          <p class="as">Como <b>usuário autorizado</b>, quero cadastrar informações para manter os dados do sistema atualizados.</p>
+          <div class="benefit"><b>Benefício:</b> manter a base de dados completa e confiável.</div>
+          <div class="criteria">
+            <h4>Critérios de aceitação</h4>
+            <ul>
+              <li>Somente usuários autorizados podem cadastrar.</li>
+              <li>Campos obrigatórios devem ser preenchidos.</li>
+              <li>Dados inválidos impedem a conclusão do cadastro.</li>
+              <li>Após salvar, o sistema confirma o cadastro.</li>
+            </ul>
+          </div>
+          <div class="screens"><b>Telas:</b> Lista · Formulário · Validação · Confirmação</div>
+        </article>
+
+        <article class="story should">
+          <div class="story-top">
+            <span class="story-id">US04</span>
+            <span class="priority">SHOULD</span>
+          </div>
+          <h3>Importar dados</h3>
+          <p class="as">Como <b>usuário autorizado</b>, quero importar um arquivo para inserir vários registros de forma eficiente.</p>
+          <div class="benefit"><b>Benefício:</b> agilizar operações que envolvem grande volume de dados.</div>
+          <div class="criteria">
+            <h4>Critérios de aceitação</h4>
+            <ul>
+              <li>O sistema aceita o formato de arquivo definido.</li>
+              <li>Arquivo inválido gera uma mensagem explicativa.</li>
+              <li>O sistema informa o resultado do processamento.</li>
+              <li>Registros inválidos são identificados ao usuário.</li>
+            </ul>
+          </div>
+          <div class="screens"><b>Telas:</b> Importação · Processando · Resultado · Erro</div>
+        </article>
+
+        <article class="story should">
+          <div class="story-top">
+            <span class="story-id">US05</span>
+            <span class="priority">SHOULD</span>
+          </div>
+          <h3>Visualizar indicadores</h3>
+          <p class="as">Como <b>gestor</b>, quero visualizar indicadores para acompanhar o desempenho e apoiar decisões.</p>
+          <div class="benefit"><b>Benefício:</b> transformar os dados do sistema em informações para análise.</div>
+          <div class="criteria">
+            <h4>Critérios de aceitação</h4>
+            <ul>
+              <li>Os indicadores são exibidos no dashboard.</li>
+              <li>O gestor pode aplicar filtros disponíveis.</li>
+              <li>O sistema apresenta estado adequado quando não existem dados.</li>
+            </ul>
+          </div>
+          <div class="screens"><b>Telas:</b> Dashboard · Filtros · Indicadores</div>
+        </article>
+
+        <article class="story could">
+          <div class="story-top">
+            <span class="story-id">US06</span>
+            <span class="priority">COULD</span>
+          </div>
+          <h3>Gerenciar usuários</h3>
+          <p class="as">Como <b>administrador</b>, quero gerenciar usuários e permissões para controlar o acesso ao sistema.</p>
+          <div class="benefit"><b>Benefício:</b> garantir que cada usuário tenha somente os acessos necessários.</div>
+          <div class="criteria">
+            <h4>Critérios de aceitação</h4>
+            <ul>
+              <li>Somente administradores acessam essa funcionalidade.</li>
+              <li>O administrador pode criar e editar usuários.</li>
+              <li>Permissões podem ser atribuídas conforme os papéis.</li>
+              <li>A tentativa de acesso sem permissão é bloqueada.</li>
+            </ul>
+          </div>
+          <div class="screens"><b>Telas:</b> Usuários · Perfil · Permissões · Acesso negado</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section flows" id="fluxos">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">02 — NAVEGAÇÃO</span>
+          <h2>Fluxos do protótipo</h2>
+        </div>
+        <p>Os fluxos abaixo representam como um stakeholder pode navegar pelas principais histórias.</p>
+      </div>
+
+      <div class="flow-grid">
+        <div class="flow-card">
+          <div class="flow-number">01</div>
+          <div>
+            <span>US01</span>
+            <h3>Login → Dashboard</h3>
+            <p>Entrada no sistema, validação das credenciais e direcionamento conforme a permissão.</p>
+          </div>
+        </div>
+        <div class="flow-card">
+          <div class="flow-number">02</div>
+          <div>
+            <span>US02</span>
+            <h3>Dashboard → Consulta → Detalhes</h3>
+            <p>Pesquisa, visualização dos resultados e acesso às informações detalhadas.</p>
+          </div>
+        </div>
+        <div class="flow-card">
+          <div class="flow-number">03</div>
+          <div>
+            <span>US03</span>
+            <h3>Lista → Cadastro → Confirmação</h3>
+            <p>Preenchimento do formulário, validação dos campos e conclusão do cadastro.</p>
+          </div>
+        </div>
+        <div class="flow-card">
+          <div class="flow-number">04</div>
+          <div>
+            <span>US04</span>
+            <h3>Importar → Processar → Resultado</h3>
+            <p>Seleção do arquivo, processamento e apresentação de erros ou registros importados.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="prototype">
+        <div class="prototype-header">
+          <div>
+            <span class="eyebrow">TELA DE EXEMPLO</span>
+            <h2>Dashboard</h2>
+          </div>
+          <span class="role">Usuário autenticado</span>
+        </div>
+
+        <div class="dashboard">
+          <aside>
+            <div class="side-logo">US</div>
+            <a class="active" href="#fluxos">Dashboard</a>
+            <a href="#historias">Consultas</a>
+            <a href="#historias">Cadastros</a>
+            <a href="#historias">Importação</a>
+            <a href="#historias">Indicadores</a>
+            <a href="#historias">Usuários</a>
+          </aside>
+
+          <div class="dash-content">
+            <div class="dash-top">
+              <div>
+                <span>SEGUNDA-FEIRA, 24 DE AGOSTO</span>
+                <h3>Olá, usuário.</h3>
+              </div>
+              <button class="avatar">U</button>
+            </div>
+
+            <div class="kpis">
+              <div><span>REGISTROS</span><strong>1.284</strong><small>+12,4% no período</small></div>
+              <div><span>CONSULTAS</span><strong>438</strong><small>+8,2% no período</small></div>
+              <div><span>PROCESSADOS</span><strong>96,8%</strong><small>Taxa de sucesso</small></div>
+            </div>
+
+            <div class="dash-bottom">
+              <div class="chart">
+                <div class="chart-title"><b>Atividade recente</b><span>Últimos 7 dias</span></div>
+                <div class="bars">
+                  <i style="height:42%"></i><i style="height:62%"></i><i style="height:50%"></i>
+                  <i style="height:78%"></i><i style="height:58%"></i><i style="height:88%"></i><i style="height:72%"></i>
+                </div>
+                <div class="days"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+              </div>
+
+              <div class="quick">
+                <b>Ações rápidas</b>
+                <a href="#historias">＋ Nova consulta <span>→</span></a>
+                <a href="#historias">＋ Novo cadastro <span>→</span></a>
+                <a href="#historias">↑ Importar arquivo <span>→</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Projeto de Engenharia de Software</strong>
+    <span>Documento inicial para validação com stakeholders · MoSCoW</span>
+  </footer>
+</body>
+</html>
