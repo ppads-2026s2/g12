@@ -1,0 +1,533 @@
+/* ==========================================================================
+   Sistema de Gestão de Eventos e Auditórios — Grupo G12 (PPADS-2026s2)
+   Sprint 2: espaços, eventos e sessões.
+
+   CSS puro, sem frameworks. Mobile-first: o layout base é de coluna única e
+   o @media (min-width: 760px) expande para duas colunas.
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --text: #17191d;
+  --muted: #6d737d;
+  --line: #e5e7eb;
+  --accent: #17191d;
+  --sucesso: #16a34a;
+  --sucesso-bg: #dcfce7;
+  --erro: #b91c1c;
+  --erro-bg: #fee2e2;
+  --aviso: #a16207;
+  --aviso-bg: #fef3c7;
+  --shadow: 0 18px 50px rgba(18, 24, 40, .08);
+}
+
+body {
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------- cabeçalho ----- */
+
+.topbar {
+  background: rgba(255, 255, 255, .94);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(12px);
+}
+
+.topbar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.brand strong {
+  display: block;
+  font-size: 14px;
+}
+
+.brand span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.topbar nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.topbar nav a:hover {
+  background: #f1f2f4;
+  color: var(--text);
+}
+
+.topbar nav a.ativo {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------- layout ---- */
+
+main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 16px 70px;
+}
+
+.page-head {
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  color: #858b94;
+  font-size: 11px;
+  letter-spacing: .16em;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.page-head h1 {
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  margin: 6px 0 10px;
+}
+
+.page-head p {
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 640px;
+}
+
+.colunas {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (min-width: 760px) {
+  .colunas {
+    grid-template-columns: minmax(300px, 380px) 1fr;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 22px;
+}
+
+.card > h2 {
+  font-size: 19px;
+  letter-spacing: -.02em;
+  margin-bottom: 4px;
+}
+
+.card > .card-sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+
+/* ------------------------------------------------------- formulários ----- */
+
+.campo {
+  margin-bottom: 14px;
+}
+
+.campo label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: var(--text);
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: 2px solid #c9ccd2;
+  outline-offset: 1px;
+}
+
+.campo textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.campo small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.acoes-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+/* ------------------------------------------------------------ botões ----- */
+
+.btn {
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: progress;
+}
+
+.btn-mini {
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.btn-mini:hover {
+  background: #f1f2f4;
+}
+
+.btn-mini.perigo {
+  color: var(--erro);
+  border-color: #f3c6c6;
+}
+
+.btn-mini:disabled {
+  opacity: .55;
+  cursor: progress;
+}
+
+/* --------------------------------------------------------- mensagens ----- */
+
+.mensagens {
+  position: sticky;
+  top: 78px;
+  z-index: 5;
+  margin-bottom: 18px;
+}
+
+.mensagens:empty {
+  display: none;
+}
+
+.mensagem {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  border: 1px solid transparent;
+}
+
+.mensagem.sucesso {
+  background: var(--sucesso-bg);
+  border-color: #a7e7bd;
+  color: #14532d;
+}
+
+.mensagem.erro {
+  background: var(--erro-bg);
+  border-color: #f3c6c6;
+  color: var(--erro);
+}
+
+.mensagem.aviso {
+  background: var(--aviso-bg);
+  border-color: #f3ddaa;
+  color: var(--aviso);
+}
+
+/* Aviso de conflito em tempo real no formulário de sessão. */
+.aviso-conflito {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13px;
+  margin-bottom: 14px;
+  border: 1px solid transparent;
+}
+
+.aviso-conflito:empty {
+  display: none;
+}
+
+.aviso-conflito.ocupado {
+  background: var(--erro-bg);
+  border-color: #f3c6c6;
+  color: var(--erro);
+}
+
+.aviso-conflito.livre {
+  background: var(--sucesso-bg);
+  border-color: #a7e7bd;
+  color: #14532d;
+}
+
+.aviso-conflito.checando {
+  background: #f1f2f4;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------ tabelas ---- */
+
+.tabela-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #8a9098;
+  padding: 0 10px 8px 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px 10px 12px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+td.acoes {
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 0;
+}
+
+td.acoes button + button {
+  margin-left: 6px;
+}
+
+.nome-forte {
+  font-weight: 700;
+}
+
+.sub {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* ------------------------------------------------------------- badges ---- */
+
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.badge.ativo {
+  background: var(--sucesso-bg);
+  color: #14532d;
+}
+
+.badge.cancelado {
+  background: var(--erro-bg);
+  color: var(--erro);
+}
+
+/* ------------------------------------- visão geral (eventos + sessões) --- */
+
+.lista-eventos {
+  display: grid;
+  gap: 16px;
+}
+
+.evento-bloco {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.evento-bloco header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.evento-bloco header h2 {
+  font-size: 20px;
+  letter-spacing: -.02em;
+}
+
+.evento-bloco header .periodo {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.evento-bloco .descricao {
+  padding: 14px 22px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sessoes {
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px 22px;
+}
+
+.sessao-card {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 14px 16px;
+  background: #fafafa;
+}
+
+.sessao-card h3 {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.sessao-card .meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sessao-card .meta b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------ estado vazio ----- */
+
+.vazio {
+  border: 1px dashed #d4d7dd;
+  border-radius: 11px;
+  padding: 22px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.carregando {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 10px 0;
+}
+
+footer.rodape {
+  border-top: 1px solid var(--line);
+  background: #fff;
+  padding: 22px 16px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+footer.rodape strong {
+  color: var(--text);
+}

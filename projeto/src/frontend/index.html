@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eventos e Auditórios — G12</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-pagina="inicio">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 2</span>
+        </div>
+      </div>
+      <nav>
+        <a class="ativo" href="index.html">Visão geral</a>
+        <a href="pages/locais.html">Espaços</a>
+        <a href="pages/eventos.html">Eventos</a>
+        <a href="pages/sessoes.html">Sessões</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Visão geral</span>
+      <h1>Eventos e suas sessões</h1>
+      <p>
+        O evento é o agrupador temático, com uma janela de datas. A sessão é a
+        atividade concreta: acontece em um espaço, numa data e num horário — e é
+        nela que o conflito de uso do espaço físico é verificado.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div id="lista-eventos" class="lista-eventos"></div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/validate.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sessões — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-pagina="sessoes">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 2</span>
+        </div>
+      </div>
+      <nav>
+        <a href="../index.html">Visão geral</a>
+        <a href="locais.html">Espaços</a>
+        <a href="eventos.html">Eventos</a>
+        <a class="ativo" href="sessoes.html">Sessões</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Cadastro</span>
+      <h1>Sessões</h1>
+      <p>
+        A sessão ocupa um espaço, numa data, num horário. Duas sessões não podem
+        dividir o mesmo espaço em horários sobrepostos — nem quando pertencem a
+        eventos diferentes, porque o espaço é físico. O aviso abaixo do horário
+        mostra o conflito antes de salvar; a recusa definitiva vem do servidor.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div class="colunas">
+      <section class="card">
+        <h2 id="titulo-form-sessao">Nova sessão</h2>
+        <p class="card-sub">Vincule a sessão a um evento e a um espaço.</p>
+
+        <form id="form-sessao" novalidate>
+          <input type="hidden" id="sessao-id" value="">
+
+          <div class="campo">
+            <label for="sessao-evento">Evento</label>
+            <select id="sessao-evento">
+              <option value="">Selecione o evento</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="sessao-local">Espaço</label>
+            <select id="sessao-local">
+              <option value="">Selecione o espaço</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="sessao-titulo">Título</label>
+            <input type="text" id="sessao-titulo" maxlength="120" placeholder="Palestra de Segurança">
+          </div>
+
+          <div class="campo">
+            <label for="sessao-descricao">Descrição <span style="font-weight:400;color:#6d737d">(opcional)</span></label>
+            <textarea id="sessao-descricao" maxlength="2000" placeholder="Boas práticas de segurança da informação."></textarea>
+          </div>
+
+          <div class="campo">
+            <label for="sessao-data">Data</label>
+            <input type="date" id="sessao-data">
+            <small id="dica-data">Escolha o evento para ver o período permitido.</small>
+          </div>
+
+          <div class="dupla">
+            <div class="campo">
+              <label for="sessao-inicio">Hora de início</label>
+              <input type="time" id="sessao-inicio" step="300">
+            </div>
+            <div class="campo">
+              <label for="sessao-fim">Hora de término</label>
+              <input type="time" id="sessao-fim" step="300">
+            </div>
+          </div>
+
+          <!-- Aviso de conflito de uso do espaço físico, em tempo real. -->
+          <div id="aviso-conflito" class="aviso-conflito"></div>
+
+          <div class="campo">
+            <label for="sessao-vagas">Vagas</label>
+            <input type="number" id="sessao-vagas" min="1" step="1" placeholder="50">
+            <small id="dica-vagas">Escolha o espaço para ver a capacidade.</small>
+          </div>
+
+          <div class="acoes-form">
+            <button type="submit" class="btn primary" id="salvar-sessao">Salvar</button>
+            <button type="button" class="btn" id="cancelar-edicao-sessao" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Sessões cadastradas</h2>
+        <p class="card-sub">Filtre por evento para ver a agenda de cada um.</p>
+
+        <div class="campo">
+          <label for="filtro-evento">Evento</label>
+          <select id="filtro-evento">
+            <option value="">Todos os eventos</option>
+          </select>
+        </div>
+
+        <div id="vazio-sessoes" class="vazio" hidden>
+          Nenhuma sessão cadastrada ainda.
+        </div>
+
+        <div id="tabela-sessoes" class="tabela-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Sessão</th>
+                <th>Data e hora</th>
+                <th>Espaço</th>
+                <th>Vagas</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-sessoes"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

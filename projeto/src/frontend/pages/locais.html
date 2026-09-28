@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espaços — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-pagina="locais">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 2</span>
+        </div>
+      </div>
+      <nav>
+        <a href="../index.html">Visão geral</a>
+        <a class="ativo" href="locais.html">Espaços</a>
+        <a href="eventos.html">Eventos</a>
+        <a href="sessoes.html">Sessões</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Cadastro</span>
+      <h1>Espaços</h1>
+      <p>
+        O espaço físico existe independente de qualquer evento. A exclusão é
+        lógica: o espaço sai da lista, mas as sessões já cadastradas continuam
+        apontando para ele.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div class="colunas">
+      <section class="card">
+        <h2 id="titulo-form-local">Novo espaço</h2>
+        <p class="card-sub">Nome, endereço e capacidade máxima.</p>
+
+        <form id="form-local" novalidate>
+          <input type="hidden" id="local-id" value="">
+
+          <div class="campo">
+            <label for="local-nome">Nome</label>
+            <input type="text" id="local-nome" maxlength="120" placeholder="Auditório Central">
+          </div>
+
+          <div class="campo">
+            <label for="local-endereco">Endereço</label>
+            <input type="text" id="local-endereco" maxlength="255" placeholder="Rua da Consolação, 930 — Prédio 1">
+          </div>
+
+          <div class="campo">
+            <label for="local-capacidade">Capacidade</label>
+            <input type="number" id="local-capacidade" min="1" step="1" placeholder="120">
+            <small>Número de lugares. As vagas de uma sessão nunca podem passar deste valor.</small>
+          </div>
+
+          <div class="acoes-form">
+            <button type="submit" class="btn primary" id="salvar-local">Salvar</button>
+            <button type="button" class="btn" id="cancelar-edicao-local" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Espaços cadastrados</h2>
+        <p class="card-sub">Somente espaços ativos.</p>
+
+        <div id="vazio-locais" class="vazio" hidden>
+          Nenhum espaço cadastrado ainda. Use o formulário ao lado para criar o primeiro.
+        </div>
+
+        <div id="tabela-locais" class="tabela-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Espaço</th>
+                <th>Capacidade</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-locais"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

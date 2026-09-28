@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eventos — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-pagina="eventos">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 2</span>
+        </div>
+      </div>
+      <nav>
+        <a href="../index.html">Visão geral</a>
+        <a href="locais.html">Espaços</a>
+        <a class="ativo" href="eventos.html">Eventos</a>
+        <a href="sessoes.html">Sessões</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Cadastro</span>
+      <h1>Eventos</h1>
+      <p>
+        O evento é o guarda-chuva temático — a Semana da FCI, por exemplo. Ele não
+        ocupa espaço por si só: quem ocupa uma sala num horário é a sessão. Duas
+        sessões precisam caber na janela de datas do evento a que pertencem.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div class="colunas">
+      <section class="card">
+        <h2 id="titulo-form-evento">Novo evento</h2>
+        <p class="card-sub">Nome, descrição e a janela de datas.</p>
+
+        <form id="form-evento" novalidate>
+          <input type="hidden" id="evento-id" value="">
+
+          <div class="campo">
+            <label for="evento-nome">Nome</label>
+            <input type="text" id="evento-nome" maxlength="120" placeholder="Semana da FCI">
+          </div>
+
+          <div class="campo">
+            <label for="evento-descricao">Descrição <span style="font-weight:400;color:#6d737d">(opcional)</span></label>
+            <textarea id="evento-descricao" maxlength="2000" placeholder="Semana acadêmica da Faculdade de Computação e Informática."></textarea>
+          </div>
+
+          <div class="dupla">
+            <div class="campo">
+              <label for="evento-inicio">Data de início</label>
+              <input type="date" id="evento-inicio">
+            </div>
+            <div class="campo">
+              <label for="evento-fim">Data de término</label>
+              <input type="date" id="evento-fim">
+            </div>
+          </div>
+
+          <div class="acoes-form">
+            <button type="submit" class="btn primary" id="salvar-evento">Salvar</button>
+            <button type="button" class="btn" id="cancelar-edicao-evento" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Eventos cadastrados</h2>
+        <p class="card-sub">A contagem considera as sessões não canceladas.</p>
+
+        <div id="vazio-eventos" class="vazio" hidden>
+          Nenhum evento cadastrado ainda. Use o formulário ao lado para criar o primeiro.
+        </div>
+
+        <div id="tabela-eventos" class="tabela-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Evento</th>
+                <th>Período</th>
+                <th>Sessões</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-eventos"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+</body>
+</html>
