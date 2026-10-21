@@ -23,8 +23,8 @@ php -S localhost:8000
 
 Abra **http://localhost:8000/frontend/index.html**
 
-Os dados de demonstração são criados no primeiro acesso. Para voltar ao estado
-original, use **`RESTAURAR-DADOS.bat`** ou apague `src/backend/dados.json`.
+Os dados ficam num banco **MySQL**, configurado em `src/backend/config.local.php`.
+O schema e os dados de teste estão em `migrations/` (veja abaixo).
 
 > Rode a partir de `src/`, não de `src/backend/`. Assim o PHP serve o frontend e a
 > API na mesma origem e não há problema de CORS.
@@ -92,10 +92,11 @@ A última linha é a que prova a modelagem: o conflito é do espaço, não do ev
 ```
 projeto/src/
 ├── backend/
-│   ├── config.php       # helpers de resposta + camada SQLite/PDO (INATIVA)
-│   ├── repositorio.php  # persistência ativa: registros em dados.json
-│   ├── api.php          # roteador de endpoints e regras de negócio
-│   └── dados.json       # gerado na 1ª execução — não versionado
+│   ├── config.php            # conexão PDO com o MySQL + helpers de resposta
+│   ├── config.local.php      # credenciais do banco — não versionar
+│   ├── repositorio.php       # carrega a persistência
+│   ├── repositorio_mysql.php # acesso às tabelas (PDO)
+│   └── api.php               # roteador de endpoints e regras de negócio
 └── frontend/
     ├── index.html       # visão geral: eventos com suas sessões
     ├── pages/
@@ -109,39 +110,18 @@ projeto/src/
     └── css/style.css
 ```
 
-### Sobre a persistência
+### Banco de dados e migrations
 
-A camada de dados ativa é `repositorio.php`, que guarda os registros num arquivo
-JSON local. A implementação em **SQLite via PDO** descrita no `arquitetura.md`
-está preservada e completa em `config.php` (conexão, schema das três tabelas,
-índices e seed), apenas **desativada** pela constante `USAR_SQLITE = false`,
-para a aplicação rodar em qualquer instalação de PHP enquanto o ambiente de
-hospedagem não está definido.
+O banco é **MySQL** (InfinityFree, via PDO). Os scripts ficam em `migrations/` e
+rodam em ordem, pelo phpMyAdmin (selecione o banco e use *Importar*):
 
-Os nomes de tabela e de campo são os mesmos nas duas camadas, e nenhuma regra de
-negócio depende dessa escolha: a validação de conflito é a mesma condição de
-sobreposição, e a consulta SQL equivalente está documentada junto do código em
-`buscar_conflito()`.
+| Arquivo | O que faz |
+|---|---|
+| `000_criar_database.sql` | Cria o banco. No InfinityFree ele já vem criado pelo painel — pule. |
+| `001_criar_tabelas.sql` | Tabelas `locais`, `eventos`, `sessoes`, chaves e índices. |
+| `002_dados_ficticios.sql` | Dados de teste (inclui casos de conflito e de cancelamento). |
 
-## API
-
-Todas as respostas seguem `{"sucesso": true, "dados": ...}` ou
-`{"sucesso": false, "erro": "mensagem"}`.
-Códigos: `200` ok · `400` dados inválidos · `404` não encontrado ·
-`405` método incorreto · `409` conflito de espaço · `500` erro interno.
-
-| Ação | Método | Parâmetros |
-|---|---|---|
-| `listar_locais` | GET | — |
-| `criar_local` | POST | `nome`, `endereco`, `capacidade` |
-| `atualizar_local` | POST | `id` + campos |
-| `deletar_local` | POST | `id` (marca `ativo = 0`) |
-| `listar_eventos` | GET | `estado?` — retorna com a contagem de sessões |
-| `criar_evento` | POST | `nome`, `descricao?`, `data_inicio`, `data_fim` |
-| `atualizar_evento` | POST | `id` + campos |
-| `deletar_evento` | POST | `id` — cancela as sessões em cascata |
-| `listar_sessoes` | GET | `evento_id?`, `local_id?`, `estado?` |
-| `criar_sessao` | POST | `evento_id`, `local_id`, `titulo`, `descricao?`, `data`, `hora_inicio`, `hora_fim`, `vagas` |
-| `atualizar_sessao` | POST | `id` + campos |
-| `deletar_sessao` | POST | `id` |
-| `verificar_conflito` | GET | `local_id`, `data`, `hora_inicio`, `hora_fim`, `sessao_id?` |
+O MySQL do InfinityFree só aceita conexões de dentro da hospedagem; para rodar
+no computador, aponte `config.local.php` para um MySQL local. A regra de conflito
+é validada em PHP (`buscar_conflito()`, com a consulta SQL equivalente
+documentada junto do código).

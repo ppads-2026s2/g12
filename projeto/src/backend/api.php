@@ -13,8 +13,7 @@
  * Códigos: 200 ok · 400 dados inválidos · 404 não encontrado
  *          405 método incorreto · 409 conflito de espaço · 500 erro interno
  *
- * Os dados vêm de repositorio.php (arquivo JSON). A camada SQLite/PDO está em
- * config.php, preservada e desativada — ver o comentário no topo daquele arquivo.
+ * Os dados vêm de repositorio.php (MySQL via PDO) — ver config.php.
  */
 
 require_once __DIR__ . '/config.php';

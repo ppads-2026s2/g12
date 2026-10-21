@@ -1,0 +1,2 @@
+# Os arquivos .sql não devem ser baixáveis pelo navegador.
+Require all denied

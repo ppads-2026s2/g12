@@ -3,7 +3,7 @@ REM ---------------------------------------------------------------------------
 REM  Sistema de Gestao de Eventos e Auditorios - Grupo G12 (PPADS-2026s2)
 REM
 REM  Sobe a aplicacao no proprio computador e abre o navegador.
-REM  NAO precisa de internet: PHP, paginas e dados sao todos locais.
+REM  Os dados ficam no MySQL configurado em src/backend/config.local.php.
 REM ---------------------------------------------------------------------------
 setlocal
 cd /d "%~dp0src"
