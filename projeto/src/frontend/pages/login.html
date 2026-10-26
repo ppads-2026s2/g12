@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrar — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-pagina="login">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 3</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="login-main">
+    <section class="card login-card">
+      <span class="eyebrow">Acesso</span>
+      <h1>Entrar</h1>
+      <p class="card-sub">Use seu usuário e senha para continuar.</p>
+
+      <div id="mensagens" class="mensagens"></div>
+
+      <form id="form-login" novalidate>
+        <div class="campo">
+          <label for="login-usuario">Usuário</label>
+          <input type="text" id="login-usuario" autocomplete="username" autofocus required>
+        </div>
+        <div class="campo">
+          <label for="login-senha">Senha</label>
+          <input type="password" id="login-senha" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn primary login-botao" id="entrar">Entrar</button>
+      </form>
+
+      <p class="login-dica">
+        Contas de teste: <b>organizador</b> ou <b>aluno</b> — senha <b>1234</b>.
+      </p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    (async () => {
+      const formulario = porId('form-login');
+      const botao = porId('entrar');
+
+      // Já logado: vai direto para a tela do papel.
+      try {
+        const atual = await API.sessaoAtual();
+        if (atual) {
+          window.location.href = Auth.telaInicial(atual.papel);
+          return;
+        }
+      } catch (erro) {
+        // sem sessão: segue para o formulário
+      }
+
+      formulario.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        limparMensagens();
+
+        const usuario = porId('login-usuario').value.trim();
+        const senha = porId('login-senha').value;
+        if (!usuario || !senha) {
+          mostrarMensagem('Informe usuário e senha.', 'erro');
+          return;
+        }
+
+        try {
+          const logado = await comBotaoOcupado(botao, 'Entrando…', () => API.login(usuario, senha));
+          window.location.href = Auth.telaInicial(logado.papel);
+        } catch (erro) {
+          mostrarMensagem(erro.message, 'erro');
+          porId('login-senha').value = '';
+          porId('login-senha').focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

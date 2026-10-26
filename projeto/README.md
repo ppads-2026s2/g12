@@ -1,33 +1,65 @@
-# Sistema de Gestão de Eventos e Auditórios — Sprint 2
+# Sistema de Gestão de Eventos e Auditórios — Sprint 3
 
 **Grupo G12 — PPADS-2026s2**
 Giovanni Suppo (10438719) · Henrique Durão (10438068)
 
 Cadastro de **espaços**, **eventos** e **sessões**, com **gestão de conflito de uso
-do espaço físico**. Decisões de arquitetura em [`docs/arquitetura.md`](../docs/arquitetura.md).
+do espaço físico**, e — a partir da Sprint 3 — **login por papel, catálogo com
+filtros, inscrição com controle de capacidade, fila de espera com promoção
+automática e a área "Minhas inscrições"**. Decisões de arquitetura em
+[`docs/arquitetura.md`](../docs/arquitetura.md).
 
 ## Como rodar
 
-Precisa apenas de PHP 7.4 ou superior — nenhuma extensão adicional, nenhum
-servidor de banco de dados e **nenhuma conexão com a internet**.
+Precisa de PHP 7.4 ou superior com a extensão `pdo_mysql` e de um banco MySQL/MariaDB.
+O banco do projeto fica na hospedagem (InfinityFree) e só aceita conexões vindas
+de lá; para rodar no computador, use um MySQL local e aponte para ele (abaixo).
 
-No Windows, dê um duplo clique em **`INICIAR.bat`**: ele sobe o servidor e abre o
-navegador. Deixe a janela preta aberta enquanto usar o sistema.
+1. **Banco:** importe, em ordem, os arquivos de `migrations/` (veja a seção
+   *Banco de dados e migrations*).
+2. **Credenciais:** copie `src/backend/config.local.example.php` para
+   `src/backend/config.local.php` e preencha. (Para testes, as variáveis de
+   ambiente `G12_DB_HOST`, `G12_DB_PORT`, `G12_DB_NOME`, `G12_DB_USUARIO` e
+   `G12_DB_SENHA` têm prioridade sobre esse arquivo.)
+3. **Servidor:**
 
-Pela linha de comando, em qualquer sistema:
+   ```bash
+   cd projeto/src
+   php -S localhost:8000
+   ```
 
-```bash
-cd projeto/src
-php -S localhost:8000
-```
-
-Abra **http://localhost:8000/frontend/index.html**
-
-Os dados ficam num banco **MySQL**, configurado em `src/backend/config.local.php`.
-O schema e os dados de teste estão em `migrations/` (veja abaixo).
+Abra **http://localhost:8000/frontend/pages/login.html**
 
 > Rode a partir de `src/`, não de `src/backend/`. Assim o PHP serve o frontend e a
 > API na mesma origem e não há problema de CORS.
+
+## Acesso e permissões
+
+| Usuário | Senha | Papel | O que pode |
+|---|---|---|---|
+| `admin` | `1234` | administrador | Criar organizadores e participantes, redefinir senhas, ativar/desativar contas (tela Usuários) |
+| `organizador` | `1234` | organizador | Cadastrar espaços, eventos e sessões; ver e remover inscrições |
+| `aluno` | `1234` | participante | Ver o catálogo, inscrever-se, cancelar, ver "Minhas inscrições" |
+
+(`ana`, `bruno` e `carla`, também com senha `1234`, são participantes de apoio
+para testar a fila de espera.) As permissões são conferidas **na API**, em toda
+ação — esconder botões na tela não é a proteção.
+
+## Inscrições
+
+- **Capacidade:** a sessão tem N vagas. Cheia, quem se inscreve entra na **fila de
+  espera**, por ordem de chegada.
+- **Promoção automática:** ao liberar uma vaga (cancelamento, remoção pelo
+  organizador ou aumento de vagas), o primeiro da fila é confirmado na mesma
+  operação.
+- **Sem duplicidade:** uma inscrição ativa por participante e sessão (trava também
+  no banco, por `UNIQUE`).
+- **Sem sobreposição:** o mesmo participante não se inscreve em duas sessões com
+  horários que se cruzam (horários encostados, como 14:00–16:00 e 16:00–18:00, são
+  aceitos).
+- **Concorrência:** cada operação roda em transação, travando a sessão
+  (`SELECT … FOR UPDATE`); duas pessoas disputando a última vaga são atendidas
+  uma de cada vez.
 
 ## Os três níveis
 
@@ -120,6 +152,9 @@ rodam em ordem, pelo phpMyAdmin (selecione o banco e use *Importar*):
 | `000_criar_database.sql` | Cria o banco. No InfinityFree ele já vem criado pelo painel — pule. |
 | `001_criar_tabelas.sql` | Tabelas `locais`, `eventos`, `sessoes`, chaves e índices. |
 | `002_dados_ficticios.sql` | Dados de teste (inclui casos de conflito e de cancelamento). |
+| `003_usuarios_e_inscricoes.sql` | Tabelas `usuarios` e `inscricoes` (com `UNIQUE (sessao_id, usuario_id)`). |
+| `004_dados_inscricoes.sql` | Logins de teste (senha `1234`), um evento com datas relativas a hoje e inscrições de exemplo; o cabeçalho do arquivo lista cenários de teste. |
+| `005_admin_usuarios.sql` | Papel `admin` e o login `admin` (senha `1234`; troque depois). Importe depois do 003. |
 
 O MySQL do InfinityFree só aceita conexões de dentro da hospedagem; para rodar
 no computador, aponte `config.local.php` para um MySQL local. A regra de conflito

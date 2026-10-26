@@ -1,2 +1,5 @@
 # Credenciais do banco — nunca versionar
 projeto/src/backend/config.local.php
+
+# Pasta do agendador da ferramenta de desenvolvimento
+.claude/

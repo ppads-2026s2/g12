@@ -1,7 +1,7 @@
 /**
  * app.js — lógica das telas.
  *
- * Grupo G12 — PPADS-2026s2 · Sprint 2
+ * Grupo G12 — PPADS-2026s2 · Sprint 3
  *
  * Todo texto vindo do servidor entra no DOM por textContent, nunca por
  * concatenação de HTML.
@@ -116,6 +116,7 @@ function preencherSelect(select, itens, rotulo, montarTexto) {
  * ====================================================================== */
 
 async function iniciarVisaoGeral() {
+  await Auth.iniciar('organizador');
   const container = porId('lista-eventos');
   container.textContent = '';
   container.appendChild(elemento('p', 'carregando', 'Carregando eventos…'));
@@ -193,6 +194,7 @@ function montarCardSessao(sessao) {
  * ====================================================================== */
 
 async function iniciarLocais() {
+  await Auth.iniciar('organizador');
   const formulario = porId('form-local');
   formulario.addEventListener('submit', salvarLocal);
   porId('cancelar-edicao-local').addEventListener('click', () => sairDaEdicaoLocal());
@@ -306,6 +308,7 @@ async function excluirLocal(local, botao) {
  * ====================================================================== */
 
 async function iniciarEventos() {
+  await Auth.iniciar('organizador');
   porId('form-evento').addEventListener('submit', salvarEvento);
   porId('cancelar-edicao-evento').addEventListener('click', () => sairDaEdicaoEvento());
 
@@ -433,6 +436,7 @@ let locaisCarregados = [];
 let temporizadorConflito = null;
 
 async function iniciarSessoes() {
+  await Auth.iniciar('organizador');
   porId('form-sessao').addEventListener('submit', salvarSessao);
   porId('cancelar-edicao-sessao').addEventListener('click', () => sairDaEdicaoSessao());
   porId('filtro-evento').addEventListener('change', carregarSessoes);
@@ -613,6 +617,11 @@ async function carregarSessoes() {
         elemento('span', 'sub', `capacidade ${sessao.local.capacidade}`),
       ]));
       linha.appendChild(celula(String(sessao.vagas)));
+      const inscritos = [elemento('span', 'nome-forte', `${sessao.confirmadas}/${sessao.vagas}`)];
+      if (sessao.em_espera > 0) {
+        inscritos.push(elemento('span', 'sub', `+${sessao.em_espera} na fila`));
+      }
+      linha.appendChild(celula(inscritos));
       linha.appendChild(celula(badgeEstado(sessao.estado)));
 
       const acoes = celula(null, 'acoes');

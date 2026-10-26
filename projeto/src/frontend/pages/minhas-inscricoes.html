@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minhas inscrições — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+</head>
+<body data-pagina="minhas">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 3</span>
+        </div>
+      </div>
+      <nav>
+        <a href="catalogo.html">Catálogo</a>
+        <a class="ativo" href="minhas-inscricoes.html">Minhas inscrições</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Participante</span>
+      <h1>Minhas inscrições</h1>
+      <p>
+        Acompanhe as sessões em que você está inscrito e a sua posição nas filas de
+        espera. Ao cancelar uma inscrição confirmada, a vaga é liberada para o
+        próximo da fila.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div class="minhas-topo">
+      <p id="resumo-inscricoes" class="resumo-inscricoes"></p>
+      <label class="check" for="mostrar-canceladas">
+        <input type="checkbox" id="mostrar-canceladas">
+        Mostrar canceladas
+      </label>
+    </div>
+
+    <div id="lista-inscricoes" class="lista-inscricoes">
+      <p class="carregando">Carregando inscrições…</p>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/minhas.js"></script>
+</body>
+</html>

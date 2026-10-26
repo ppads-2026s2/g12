@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar inscrições — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+</head>
+<body data-pagina="gerenciar">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 3</span>
+        </div>
+      </div>
+      <nav>
+        <a href="../index.html">Visão geral</a>
+        <a href="locais.html">Espaços</a>
+        <a href="eventos.html">Eventos</a>
+        <a href="sessoes.html">Sessões</a>
+        <a class="ativo" href="gerenciar-inscricoes.html">Inscrições</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Organização</span>
+      <h1>Gerenciar inscrições</h1>
+      <p>
+        Veja quem está inscrito em cada sessão e quem aguarda na fila de espera.
+        Ao remover um inscrito confirmado, o primeiro da fila é promovido
+        automaticamente.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <section class="card">
+      <div class="gerenciar-filtros">
+        <div class="campo">
+          <label for="filtro-evento">Evento</label>
+          <select id="filtro-evento">
+            <option value="">Carregando…</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="filtro-sessao">Sessão</label>
+          <select id="filtro-sessao" disabled>
+            <option value="">Todas as sessões</option>
+          </select>
+        </div>
+        <div class="campo gerenciar-atualizar">
+          <button type="button" class="btn" id="atualizar-inscricoes">Atualizar</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="blocos-sessoes" class="blocos-sessoes">
+      <div class="vazio">Escolha um evento para ver as inscrições.</div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/gerenciar.js"></script>
+</body>
+</html>

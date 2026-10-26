@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuários — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-pagina="usuarios">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 3</span>
+        </div>
+      </div>
+      <nav>
+        <a class="ativo" href="usuarios.html">Usuários</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Administração</span>
+      <h1>Usuários</h1>
+      <p>
+        Crie as contas de organizadores (que cadastram espaços, eventos e sessões e
+        gerenciam inscrições) e de participantes (que se inscrevem nas sessões).
+        Desativar um participante cancela as inscrições dele e libera as vagas para
+        a fila de espera.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div class="colunas">
+      <section class="card">
+        <h2>Novo usuário</h2>
+        <p class="card-sub">O login não muda depois de criado.</p>
+
+        <form id="form-usuario" novalidate>
+          <div class="campo">
+            <label for="usuario-nome">Nome</label>
+            <input type="text" id="usuario-nome" maxlength="120" placeholder="Maria da Silva" autocomplete="off">
+          </div>
+
+          <div class="campo">
+            <label for="usuario-login">Usuário (login)</label>
+            <input type="text" id="usuario-login" maxlength="40" placeholder="maria.silva" autocomplete="off">
+            <small>Letras minúsculas, números, ponto, hífen ou sublinhado (3 a 40).</small>
+          </div>
+
+          <div class="campo">
+            <label for="usuario-papel">Papel</label>
+            <select id="usuario-papel">
+              <option value="participante">Participante (aluno)</option>
+              <option value="organizador">Organizador</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="usuario-senha">Senha</label>
+            <input type="password" id="usuario-senha" maxlength="72" autocomplete="new-password">
+            <small>De 4 a 72 caracteres.</small>
+          </div>
+
+          <div class="acoes-form">
+            <button type="submit" class="btn primary" id="salvar-usuario">Criar usuário</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Contas cadastradas</h2>
+        <p class="card-sub">Contas de administrador não aparecem com ações.</p>
+
+        <div id="tabela-usuarios" class="tabela-wrap" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Papel</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-usuarios"></tbody>
+          </table>
+        </div>
+        <div id="carregando-usuarios" class="carregando">Carregando…</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/usuarios.js"></script>
+</body>
+</html>

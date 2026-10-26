@@ -16,7 +16,32 @@
  * ---------------------------------------------------------------------------
  */
 
-require_once __DIR__ . '/config.local.php';
+// Credenciais: variáveis de ambiente G12_DB_* (testes e MySQL local) têm
+// prioridade; sem elas, vale o config.local.php.
+if (getenv('G12_DB_NOME') !== false) {
+    define('DB_HOST', getenv('G12_DB_HOST') ?: '127.0.0.1');
+    define('DB_PORT', (int) (getenv('G12_DB_PORT') ?: 3306));
+    define('DB_NOME', getenv('G12_DB_NOME'));
+    define('DB_USUARIO', getenv('G12_DB_USUARIO') ?: 'root');
+    define('DB_SENHA', getenv('G12_DB_SENHA') !== false ? getenv('G12_DB_SENHA') : '');
+} else {
+    require_once __DIR__ . '/config.local.php';
+}
+
+// "Sessão já começou" e horários de inscrição são comparados no horário local.
+date_default_timezone_set('America/Sao_Paulo');
+
+/**
+ * Violação de regra de negócio. Lançada dentro de transações (que precisam de
+ * rollback) em vez de chamar json_erro() direto; o roteador converte em resposta.
+ */
+class ErroNegocio extends RuntimeException
+{
+    public function __construct(string $mensagem, int $codigo = 400)
+    {
+        parent::__construct($mensagem, $codigo);
+    }
+}
 
 /**
  * Conexão única com o banco. O schema é criado pelos arquivos de migrations.
@@ -40,6 +65,45 @@ function db(): PDO
     }
 
     return $pdo;
+}
+
+/**
+ * Executa $fn dentro de uma transação. Qualquer exceção desfaz tudo (rollback) e
+ * é relançada. Deadlock e timeout de lock (erros 1213/1205 do MySQL) repetem a
+ * transação inteira até $tentativas vezes — com os locks adquiridos sempre na
+ * mesma ordem eles são raros, mas acontecem sob concorrência.
+ *
+ * Dentro de $fn use "SELECT ... FOR UPDATE" para travar a linha que protege a
+ * regra (a sessão, o usuário, o espaço): é isso que faz duas requisições
+ * simultâneas serem atendidas uma de cada vez.
+ *
+ * @template T
+ * @param callable(PDO): T $fn
+ * @return T
+ */
+function transacao(callable $fn, int $tentativas = 3)
+{
+    $pdo = db();
+
+    for ($tentativa = 1; ; $tentativa++) {
+        $pdo->beginTransaction();
+        try {
+            $resultado = $fn($pdo);
+            $pdo->commit();
+
+            return $resultado;
+        } catch (Throwable $erro) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            $codigo_mysql = $erro instanceof PDOException ? (int) ($erro->errorInfo[1] ?? 0) : 0;
+            if (in_array($codigo_mysql, [1213, 1205], true) && $tentativa < $tentativas) {
+                usleep(random_int(20, 120) * 1000);
+                continue;
+            }
+            throw $erro;
+        }
+    }
 }
 
 /**

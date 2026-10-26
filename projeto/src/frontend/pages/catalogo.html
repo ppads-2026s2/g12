@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-pagina="catalogo">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 3</span>
+        </div>
+      </div>
+      <nav>
+        <a class="ativo" href="catalogo.html">Catálogo</a>
+        <a href="minhas-inscricoes.html">Minhas inscrições</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Catálogo</span>
+      <h1>Eventos e sessões</h1>
+      <p>
+        Encontre uma sessão, inscreva-se e acompanhe sua posição. Quando a sessão
+        está lotada você entra na fila de espera e é promovido se alguém cancelar.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <form id="form-filtros" class="card filtros" role="search" aria-label="Filtros do catálogo">
+      <div class="campo campo-busca">
+        <label for="filtro-q">Buscar</label>
+        <input type="search" id="filtro-q" placeholder="Título, descrição ou evento">
+      </div>
+      <div class="campo">
+        <label for="filtro-evento">Evento</label>
+        <select id="filtro-evento"><option value="">Todos os eventos</option></select>
+      </div>
+      <div class="campo">
+        <label for="filtro-local">Espaço</label>
+        <select id="filtro-local"><option value="">Todos os espaços</option></select>
+      </div>
+      <div class="campo">
+        <label for="filtro-data-de">De</label>
+        <input type="date" id="filtro-data-de">
+      </div>
+      <div class="campo">
+        <label for="filtro-data-ate">Até</label>
+        <input type="date" id="filtro-data-ate">
+      </div>
+      <div class="filtros-rodape">
+        <label class="check"><input type="checkbox" id="filtro-vagas"> Somente com vagas</label>
+        <label class="check"><input type="checkbox" id="filtro-futuras" checked> Somente sessões futuras</label>
+        <button type="button" class="btn" id="limpar-filtros">Limpar filtros</button>
+      </div>
+    </form>
+
+    <div id="resultado-catalogo" class="lista-eventos" aria-live="polite"></div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/catalogo.js"></script>
+</body>
+</html>

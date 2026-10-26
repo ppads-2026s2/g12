@@ -3,8 +3,8 @@
  * api.php — ponto de entrada único da API REST.
  *
  * Grupo G12 — PPADS-2026s2
- * Sprint 2: cadastro de espaços, eventos e sessões + gestão de conflito de uso
- * do espaço físico.
+ * Sprint 3: cadastro de espaços, eventos e sessões, conflito de uso do espaço
+ * físico, login por papel e inscrições com fila de espera.
  *
  * Contrato de resposta:
  *   { "sucesso": true,  "dados": ... }
@@ -18,9 +18,15 @@
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/repositorio.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/inscricoes.php';
+require_once __DIR__ . '/usuarios.php';
+require_once __DIR__ . '/travas.php';
 
 const LIMITE_TITULO    = 120;
+const LIMITE_ENDERECO  = 255;
 const LIMITE_DESCRICAO = 2000;
+const MAXIMO_INTEIRO   = 4294967295;   // INT UNSIGNED, o tipo das colunas numéricas
 
 /* -------------------------------------------------------------------------
  * Validação de entrada
@@ -46,9 +52,40 @@ function tamanho_texto(string $valor): int
         : (int) preg_match_all('/./us', $valor);
 }
 
+/**
+ * Lê um campo como texto, recusando o que não é valor simples. O JSON do
+ * navegador pode trazer lista, objeto ou booleano; converter isso com (string)
+ * geraria "Array" (e um aviso do PHP que estragaria o JSON da resposta).
+ * Campo ausente ou null vira "".
+ */
+function valor_escalar(array $dados, string $campo, string $rotulo): string
+{
+    $bruto = $dados[$campo] ?? null;
+
+    if ($bruto === null) {
+        return '';
+    }
+    if (is_bool($bruto) || !is_scalar($bruto)) {
+        json_erro("O campo \"$rotulo\" tem um formato inválido.");
+    }
+
+    return (string) $bruto;
+}
+
+/** Filtro de texto vindo da URL (?estado=, ?q=): vazio quando não informado. */
+function ler_filtro(string $campo, string $rotulo, int $max = LIMITE_TITULO): string
+{
+    $valor = trim(valor_escalar($_GET, $campo, $rotulo));
+    if (tamanho_texto($valor) > $max) {
+        json_erro("O filtro \"$rotulo\" aceita no máximo $max caracteres.");
+    }
+
+    return $valor;
+}
+
 function ler_texto(array $dados, string $campo, string $rotulo, int $min, int $max): string
 {
-    $valor   = trim((string) ($dados[$campo] ?? ''));
+    $valor   = trim(valor_escalar($dados, $campo, $rotulo));
     $tamanho = tamanho_texto($valor);
 
     if ($tamanho < $min) {
@@ -68,7 +105,7 @@ function ler_texto_opcional(array $dados, string $campo, string $rotulo, int $ma
     if (!informado($dados, $campo)) {
         return null;
     }
-    $valor = trim((string) $dados[$campo]);
+    $valor = trim(valor_escalar($dados, $campo, $rotulo));
     if (tamanho_texto($valor) > $max) {
         json_erro("O campo \"$rotulo\" aceita no máximo $max caracteres.");
     }
@@ -78,12 +115,16 @@ function ler_texto_opcional(array $dados, string $campo, string $rotulo, int $ma
 
 function ler_inteiro_positivo(array $dados, string $campo, string $rotulo): int
 {
-    $bruto = $dados[$campo] ?? null;
+    $texto = valor_escalar($dados, $campo, $rotulo);
 
-    if ($bruto === null || $bruto === '' || !preg_match('/^\d+$/', (string) $bruto)) {
+    if ($texto === '' || !preg_match('/^\d+$/', $texto)) {
         json_erro("O campo \"$rotulo\" precisa ser um número inteiro maior que zero.");
     }
-    $valor = (int) $bruto;
+    // Número gigante estouraria o INT UNSIGNED da coluna (erro 500 em vez de 400).
+    if (strlen(ltrim($texto, '0')) > 10 || (int) $texto > MAXIMO_INTEIRO) {
+        json_erro("O campo \"$rotulo\" tem um valor grande demais.");
+    }
+    $valor = (int) $texto;
     if ($valor <= 0) {
         json_erro("O campo \"$rotulo\" precisa ser um número inteiro maior que zero.");
     }
@@ -93,10 +134,10 @@ function ler_inteiro_positivo(array $dados, string $campo, string $rotulo): int
 
 function ler_data(array $dados, string $campo, string $rotulo): string
 {
-    $valor = trim((string) ($dados[$campo] ?? ''));
-    $data  = DateTime::createFromFormat('!Y-m-d', $valor);
+    $valor = trim(valor_escalar($dados, $campo, $rotulo));
+    $data  = preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) ? DateTime::createFromFormat('!Y-m-d', $valor) : false;
 
-    if (!$data || $data->format('Y-m-d') !== $valor) {
+    if (!$data || $data->format('Y-m-d') !== $valor || (int) $data->format('Y') < 1900) {
         json_erro("O campo \"$rotulo\" precisa ser uma data válida no formato AAAA-MM-DD.");
     }
 
@@ -109,7 +150,7 @@ function ler_data(array $dados, string $campo, string $rotulo): string
  */
 function ler_hora(array $dados, string $campo, string $rotulo): string
 {
-    $valor = trim((string) ($dados[$campo] ?? ''));
+    $valor = trim(valor_escalar($dados, $campo, $rotulo));
 
     if (!preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', $valor, $partes)) {
         json_erro("O campo \"$rotulo\" precisa ser um horário válido no formato HH:MM.");
@@ -166,6 +207,34 @@ function obter_sessao_ou_falhar(int $id): array
 function formatar_br(string $data): string
 {
     return implode('/', array_reverse(explode('-', $data)));
+}
+
+/** Busca sem diferenciar maiúsculas de minúsculas nem acentos ("auditorio" acha "Auditório"). */
+function normalizar_busca(string $texto): string
+{
+    $sem_acento = strtr($texto, [
+        'á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'Á' => 'a', 'À' => 'a', 'Â' => 'a', 'Ã' => 'a', 'Ä' => 'a',
+        'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'É' => 'e', 'È' => 'e', 'Ê' => 'e', 'Ë' => 'e',
+        'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i', 'Í' => 'i', 'Ì' => 'i', 'Î' => 'i', 'Ï' => 'i',
+        'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o', 'Ó' => 'o', 'Ò' => 'o', 'Ô' => 'o', 'Õ' => 'o', 'Ö' => 'o',
+        'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'Ú' => 'u', 'Ù' => 'u', 'Û' => 'u', 'Ü' => 'u',
+        'ç' => 'c', 'Ç' => 'c', 'ñ' => 'n', 'Ñ' => 'n',
+    ]);
+
+    return strtolower(preg_replace('/[^A-Za-z0-9 ]+/', '', $sem_acento));
+}
+
+function filtro_texto_contem(string $busca, array $campos): bool
+{
+    $agulha = normalizar_busca($busca);
+
+    foreach ($campos as $campo) {
+        if (strpos(normalizar_busca($campo), $agulha) !== false) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 /* -------------------------------------------------------------------------
@@ -295,6 +364,11 @@ function montar_sessao(array $linha): array
     $evento = repo_buscar('eventos', (int) $linha['evento_id']);
     $local  = repo_buscar('locais', (int) $linha['local_id']);
 
+    $vagas       = (int) $linha['vagas'];
+    $ocupacao    = inscr_ocupacao_por_sessao()[(int) $linha['id']] ?? ['confirmadas' => 0, 'espera' => 0];
+    $usuario     = usuario_atual();
+    $minha       = $usuario ? (inscr_situacao_do_usuario($usuario['id'])[(int) $linha['id']] ?? null) : null;
+
     return [
         'id'          => (int) $linha['id'],
         'titulo'      => $linha['titulo'],
@@ -302,8 +376,13 @@ function montar_sessao(array $linha): array
         'data'        => $linha['data'],
         'hora_inicio' => $linha['hora_inicio'],
         'hora_fim'    => $linha['hora_fim'],
-        'vagas'       => (int) $linha['vagas'],
+        'vagas'       => $vagas,
         'estado'      => $linha['estado'],
+        'confirmadas'     => $ocupacao['confirmadas'],
+        'em_espera'       => $ocupacao['espera'],
+        'vagas_livres'    => max(0, $vagas - $ocupacao['confirmadas']),
+        'minha_inscricao' => $minha,   // null, ou {estado: confirmada|espera, posicao}
+        'ja_comecou'      => inscr_sessao_ja_comecou($linha),   // inscrição e cancelamento já encerrados
         'evento'      => [
             'id'   => (int) $linha['evento_id'],
             'nome' => $evento['nome'] ?? '',
@@ -330,7 +409,7 @@ function acao_criar_local(array $corpo): void
 {
     $local = repo_inserir('locais', [
         'nome'       => ler_texto($corpo, 'nome', 'Nome', 1, LIMITE_TITULO),
-        'endereco'   => ler_texto($corpo, 'endereco', 'Endereço', 5, 255),
+        'endereco'   => ler_texto($corpo, 'endereco', 'Endereço', 5, LIMITE_ENDERECO),
         'capacidade' => ler_inteiro_positivo($corpo, 'capacidade', 'Capacidade'),
         'ativo'      => 1,
     ]);
@@ -338,54 +417,96 @@ function acao_criar_local(array $corpo): void
     json_ok(montar_local($local));
 }
 
+/**
+ * Editar o espaço trava a linha dele: criar/editar sessões nesse espaço também a
+ * travam, então a capacidade nunca é conferida contra um conjunto de sessões que
+ * outra requisição está mudando ao mesmo tempo.
+ */
 function acao_atualizar_local(array $corpo): void
 {
-    $id    = ler_inteiro_positivo($corpo, 'id', 'id');
-    $local = obter_local_ou_falhar($id, false);
+    $id = ler_inteiro_positivo($corpo, 'id', 'id');
+    obter_local_ou_falhar($id, false);   // 404 rápido, antes de abrir transação
 
-    $nome       = informado($corpo, 'nome')       ? ler_texto($corpo, 'nome', 'Nome', 1, LIMITE_TITULO)      : $local['nome'];
-    $endereco   = informado($corpo, 'endereco')   ? ler_texto($corpo, 'endereco', 'Endereço', 5, 255)        : $local['endereco'];
-    $capacidade = informado($corpo, 'capacidade') ? ler_inteiro_positivo($corpo, 'capacidade', 'Capacidade') : (int) $local['capacidade'];
+    // Só a entrada é validada aqui; os valores "atuais" vêm da linha travada.
+    $novo_nome       = informado($corpo, 'nome')       ? ler_texto($corpo, 'nome', 'Nome', 1, LIMITE_TITULO)                : null;
+    $novo_endereco   = informado($corpo, 'endereco')   ? ler_texto($corpo, 'endereco', 'Endereço', 5, LIMITE_ENDERECO)      : null;
+    $nova_capacidade = informado($corpo, 'capacidade') ? ler_inteiro_positivo($corpo, 'capacidade', 'Capacidade')           : null;
 
-    // Reduzir a capacidade não pode deixar sessões marcadas com mais vagas do
-    // que o espaço passa a suportar.
-    if ($capacidade < (int) $local['capacidade']) {
-        $impedidas = repo_filtrar(
-            'sessoes',
-            fn(array $s): bool => (int) $s['local_id'] === $id
-                && $s['estado'] !== 'cancelada'
-                && (int) $s['vagas'] > $capacidade
-        );
+    transacao(function (PDO $pdo) use ($id, $novo_nome, $novo_endereco, $nova_capacidade): void {
+        $local = trv_travar_local($pdo, $id);
 
-        if ($impedidas) {
-            $descricoes = array_map(
-                fn(array $s): string => sprintf('"%s" (%s, %d vagas)', $s['titulo'], formatar_br($s['data']), $s['vagas']),
-                repo_ordenar($impedidas, ['data', 'hora_inicio'])
+        $nome       = $novo_nome ?? $local['nome'];
+        $endereco   = $novo_endereco ?? $local['endereco'];
+        $capacidade = $nova_capacidade ?? (int) $local['capacidade'];
+
+        // Reduzir a capacidade não pode deixar sessões marcadas com mais vagas do
+        // que o espaço passa a suportar.
+        if ($capacidade < (int) $local['capacidade']) {
+            $impedidas = repo_filtrar(
+                'sessoes',
+                fn(array $s): bool => (int) $s['local_id'] === $id
+                    && $s['estado'] !== 'cancelada'
+                    && (int) $s['vagas'] > $capacidade
             );
-            json_erro(sprintf(
-                'A capacidade não pode cair para %d: %s já ocupa este espaço com mais vagas que isso. Ajuste a sessão antes.',
-                $capacidade,
-                implode('; ', $descricoes)
-            ));
+
+            if ($impedidas) {
+                $descricoes = array_map(
+                    fn(array $s): string => sprintf('"%s" (%s, %d vagas)', $s['titulo'], formatar_br($s['data']), $s['vagas']),
+                    repo_ordenar($impedidas, ['data', 'hora_inicio'])
+                );
+                throw new ErroNegocio(sprintf(
+                    'A capacidade não pode cair para %d: %s já ocupa este espaço com mais vagas que isso. Ajuste a sessão antes.',
+                    $capacidade,
+                    implode('; ', $descricoes)
+                ));
+            }
         }
-    }
 
-    $atualizado = repo_atualizar('locais', $id, [
-        'nome'       => $nome,
-        'endereco'   => $endereco,
-        'capacidade' => $capacidade,
-    ]);
+        repo_atualizar('locais', $id, [
+            'nome'       => $nome,
+            'endereco'   => $endereco,
+            'capacidade' => $capacidade,
+        ]);
+    });
 
-    json_ok(montar_local($atualizado));
+    json_ok(montar_local(repo_buscar('locais', $id)));
 }
 
-/** Exclusão lógica: sessões antigas continuam apontando para um espaço válido. */
+/**
+ * Exclusão lógica: sessões antigas continuam apontando para um espaço válido.
+ * Recusada se ainda há sessão ativa futura no espaço. A checagem roda com a linha
+ * do espaço travada — quem cria ou move uma sessão para cá trava a mesma linha,
+ * então não dá para "desativar" no mesmo instante em que uma sessão entra.
+ */
 function acao_deletar_local(array $corpo): void
 {
     $id = ler_inteiro_positivo($corpo, 'id', 'id');
     obter_local_ou_falhar($id, false);
 
-    repo_atualizar('locais', $id, ['ativo' => 0]);
+    transacao(function (PDO $pdo) use ($id): void {
+        $local = trv_travar_local($pdo, $id);
+
+        $futuras = repo_filtrar(
+            'sessoes',
+            fn(array $s): bool => (int) $s['local_id'] === $id
+                && $s['estado'] === 'ativa'
+                && !inscr_sessao_ja_comecou($s)
+        );
+
+        if ($futuras) {
+            $descricoes = array_map(
+                fn(array $s): string => sprintf('"%s" (%s)', $s['titulo'], formatar_br($s['data'])),
+                repo_ordenar($futuras, ['data', 'hora_inicio'])
+            );
+            throw new ErroNegocio(sprintf(
+                'O espaço "%s" não pode ser desativado: ainda tem sessões ativas pela frente: %s. Cancele-as ou mude-as de espaço antes.',
+                $local['nome'],
+                implode('; ', $descricoes)
+            ), 409);
+        }
+
+        repo_atualizar('locais', $id, ['ativo' => 0]);
+    });
 
     json_ok(['id' => $id]);
 }
@@ -398,12 +519,33 @@ function acao_listar_eventos(): void
 {
     $eventos = repo_tabela('eventos');
 
-    if (isset($_GET['estado']) && $_GET['estado'] !== '') {
-        if (!in_array($_GET['estado'], ['ativo', 'cancelado'], true)) {
+    $estado = ler_filtro('estado', 'Estado');
+    if ($estado !== '') {
+        if (!in_array($estado, ['ativo', 'cancelado'], true)) {
             json_erro('Estado de evento inválido. Use "ativo" ou "cancelado".');
         }
-        $estado  = $_GET['estado'];
         $eventos = array_values(array_filter($eventos, fn(array $e): bool => $e['estado'] === $estado));
+    }
+
+    // Participante só enxerga eventos ativos.
+    if ((usuario_atual()['papel'] ?? '') === PAPEL_PARTICIPANTE) {
+        $eventos = array_values(array_filter($eventos, fn(array $e): bool => $e['estado'] === 'ativo'));
+    }
+
+    // Busca por texto (nome ou descrição) e por período: o evento entra se o seu
+    // intervalo de datas cruza o intervalo pedido.
+    $q = ler_filtro('q', 'Busca');
+    if ($q !== '') {
+        $eventos = array_values(array_filter($eventos, fn(array $e): bool =>
+            filtro_texto_contem($q, [$e['nome'], (string) $e['descricao']])));
+    }
+    if (isset($_GET['data_de']) && $_GET['data_de'] !== '') {
+        $de = ler_data($_GET, 'data_de', 'Data inicial');
+        $eventos = array_values(array_filter($eventos, fn(array $e): bool => $e['data_fim'] >= $de));
+    }
+    if (isset($_GET['data_ate']) && $_GET['data_ate'] !== '') {
+        $ate = ler_data($_GET, 'data_ate', 'Data final');
+        $eventos = array_values(array_filter($eventos, fn(array $e): bool => $e['data_inicio'] <= $ate));
     }
 
     json_ok(array_map('montar_evento', repo_ordenar($eventos, ['data_inicio', 'nome'])));
@@ -433,68 +575,98 @@ function acao_criar_evento(array $corpo): void
 
 function acao_atualizar_evento(array $corpo): void
 {
-    $id     = ler_inteiro_positivo($corpo, 'id', 'id');
-    $evento = obter_evento_ou_falhar($id);
+    $id = ler_inteiro_positivo($corpo, 'id', 'id');
+    obter_evento_ou_falhar($id);   // 404 rápido, antes de abrir transação
 
-    $nome        = informado($corpo, 'nome')        ? ler_texto($corpo, 'nome', 'Nome', 1, LIMITE_TITULO) : $evento['nome'];
-    $data_inicio = informado($corpo, 'data_inicio') ? ler_data($corpo, 'data_inicio', 'Data de início')   : $evento['data_inicio'];
-    $data_fim    = informado($corpo, 'data_fim')    ? ler_data($corpo, 'data_fim', 'Data de término')     : $evento['data_fim'];
-    $descricao   = array_key_exists('descricao', $corpo)
-        ? ler_texto_opcional($corpo, 'descricao', 'Descrição', LIMITE_DESCRICAO)
-        : $evento['descricao'];
+    // Só a entrada é validada aqui; os valores "atuais" vêm da linha travada.
+    $novo_nome   = informado($corpo, 'nome')        ? ler_texto($corpo, 'nome', 'Nome', 1, LIMITE_TITULO)   : null;
+    $novo_inicio = informado($corpo, 'data_inicio') ? ler_data($corpo, 'data_inicio', 'Data de início')     : null;
+    $novo_fim    = informado($corpo, 'data_fim')    ? ler_data($corpo, 'data_fim', 'Data de término')       : null;
+    $muda_descr  = array_key_exists('descricao', $corpo);
+    $nova_descr  = $muda_descr ? ler_texto_opcional($corpo, 'descricao', 'Descrição', LIMITE_DESCRICAO) : null;
 
-    if ($data_fim < $data_inicio) {
-        json_erro('A data de término não pode ser anterior à data de início.');
-    }
+    // A linha do evento fica travada até o fim: criar/mover sessão dentro do evento
+    // trava a mesma linha, então a janela é conferida contra sessões que não
+    // mudam enquanto isso.
+    transacao(function (PDO $pdo) use ($id, $novo_nome, $novo_inicio, $novo_fim, $muda_descr, $nova_descr): void {
+        $evento = trv_travar_evento($pdo, $id);
 
-    // Encurtar a janela não pode deixar sessões já marcadas fora dela.
-    $fora = repo_filtrar(
-        'sessoes',
-        fn(array $s): bool => (int) $s['evento_id'] === $id
-            && $s['estado'] !== 'cancelada'
-            && ($s['data'] < $data_inicio || $s['data'] > $data_fim)
-    );
+        $nome        = $novo_nome ?? $evento['nome'];
+        $data_inicio = $novo_inicio ?? $evento['data_inicio'];
+        $data_fim    = $novo_fim ?? $evento['data_fim'];
+        $descricao   = $muda_descr ? $nova_descr : $evento['descricao'];
 
-    if ($fora) {
-        $descricoes = array_map(
-            fn(array $s): string => sprintf('"%s" (%s)', $s['titulo'], formatar_br($s['data'])),
-            repo_ordenar($fora, ['data', 'hora_inicio'])
+        if ($data_fim < $data_inicio) {
+            throw new ErroNegocio('A data de término não pode ser anterior à data de início.');
+        }
+
+        // Encurtar a janela não pode deixar sessões já marcadas fora dela.
+        $fora = repo_filtrar(
+            'sessoes',
+            fn(array $s): bool => (int) $s['evento_id'] === $id
+                && $s['estado'] !== 'cancelada'
+                && ($s['data'] < $data_inicio || $s['data'] > $data_fim)
         );
-        json_erro(sprintf(
-            'O novo período (%s a %s) deixaria estas sessões fora da janela do evento: %s. Ajuste as sessões antes.',
-            formatar_br($data_inicio),
-            formatar_br($data_fim),
-            implode('; ', $descricoes)
-        ));
-    }
 
-    $atualizado = repo_atualizar('eventos', $id, [
-        'nome'        => $nome,
-        'descricao'   => $descricao,
-        'data_inicio' => $data_inicio,
-        'data_fim'    => $data_fim,
-    ]);
+        if ($fora) {
+            $descricoes = array_map(
+                fn(array $s): string => sprintf('"%s" (%s)', $s['titulo'], formatar_br($s['data'])),
+                repo_ordenar($fora, ['data', 'hora_inicio'])
+            );
+            throw new ErroNegocio(sprintf(
+                'O novo período (%s a %s) deixaria estas sessões fora da janela do evento: %s. Ajuste as sessões antes.',
+                formatar_br($data_inicio),
+                formatar_br($data_fim),
+                implode('; ', $descricoes)
+            ));
+        }
 
-    json_ok(montar_evento($atualizado));
+        repo_atualizar('eventos', $id, [
+            'nome'        => $nome,
+            'descricao'   => $descricao,
+            'data_inicio' => $data_inicio,
+            'data_fim'    => $data_fim,
+        ]);
+    });
+
+    json_ok(montar_evento(repo_buscar('eventos', $id)));
 }
 
 /**
- * Cancela o evento e, em cascata, suas sessões. Nunca apaga o registro: sessões
- * canceladas deixam de reservar o espaço mas continuam no histórico.
+ * Cancela o evento e, em cascata, suas sessões e as inscrições delas. Nunca apaga
+ * o registro: sessões canceladas deixam de reservar o espaço mas continuam no
+ * histórico. Tudo numa transação só — ou o evento inteiro cancela, ou nada.
+ *
+ * Ordem dos locks: evento, depois as sessões em ordem crescente de id (ver
+ * travas.php). Inscrever-se trava uma sessão por vez, então não forma ciclo.
  */
 function acao_deletar_evento(array $corpo): void
 {
     $id = ler_inteiro_positivo($corpo, 'id', 'id');
     obter_evento_ou_falhar($id);
 
-    $canceladas = repo_atualizar_muitos(
-        'sessoes',
-        fn(array $s): bool => (int) $s['evento_id'] === $id && $s['estado'] !== 'cancelada',
-        ['estado' => 'cancelada']
-    );
-    repo_atualizar('eventos', $id, ['estado' => 'cancelado']);
+    $resultado = transacao(function (PDO $pdo) use ($id): array {
+        trv_travar_evento($pdo, $id);
+        $sessoes = trv_travar_sessoes_do_evento($pdo, $id);
 
-    json_ok(['id' => $id, 'sessoes_canceladas' => $canceladas]);
+        $cancelar = $pdo->prepare("UPDATE sessoes SET estado = 'cancelada' WHERE id = ?");
+        $canceladas   = 0;
+        $inscricoes   = 0;
+        foreach ($sessoes as $sessao) {
+            if ($sessao['estado'] === 'cancelada') {
+                continue;   // já cancelada: suas inscrições foram canceladas na ocasião
+            }
+            $cancelar->execute([(int) $sessao['id']]);
+            $inscricoes += inscr_cancelar_todas_da_sessao($pdo, (int) $sessao['id']);
+            $canceladas++;
+        }
+
+        $pdo->prepare("UPDATE eventos SET estado = 'cancelado' WHERE id = ?")->execute([$id]);
+
+        return ['id' => $id, 'sessoes_canceladas' => $canceladas, 'inscricoes_canceladas' => $inscricoes];
+    });
+
+    json_ok($resultado);
 }
 
 /* =========================================================================
@@ -513,12 +685,55 @@ function acao_listar_sessoes(): void
         $local_id = ler_inteiro_positivo($_GET, 'local_id', 'local_id');
         $sessoes = array_filter($sessoes, fn(array $s): bool => (int) $s['local_id'] === $local_id);
     }
-    if (isset($_GET['estado']) && $_GET['estado'] !== '') {
-        if (!in_array($_GET['estado'], ['ativa', 'cancelada'], true)) {
+    $estado = ler_filtro('estado', 'Estado');
+    if ($estado !== '') {
+        if (!in_array($estado, ['ativa', 'cancelada'], true)) {
             json_erro('Estado de sessão inválido. Use "ativa" ou "cancelada".');
         }
-        $estado = $_GET['estado'];
         $sessoes = array_filter($sessoes, fn(array $s): bool => $s['estado'] === $estado);
+    }
+
+    // Participante só enxerga sessões ativas de eventos ativos.
+    if ((usuario_atual()['papel'] ?? '') === PAPEL_PARTICIPANTE) {
+        $eventos_ativos = array_column(
+            repo_filtrar('eventos', fn(array $e): bool => $e['estado'] === 'ativo'),
+            'id'
+        );
+        $sessoes = array_filter($sessoes, fn(array $s): bool =>
+            $s['estado'] === 'ativa' && in_array((int) $s['evento_id'], array_map('intval', $eventos_ativos), true));
+    }
+
+    // Filtros do catálogo.
+    if (isset($_GET['data']) && $_GET['data'] !== '') {
+        $dia = ler_data($_GET, 'data', 'Data');
+        $sessoes = array_filter($sessoes, fn(array $s): bool => $s['data'] === $dia);
+    }
+    if (isset($_GET['data_de']) && $_GET['data_de'] !== '') {
+        $de = ler_data($_GET, 'data_de', 'Data inicial');
+        $sessoes = array_filter($sessoes, fn(array $s): bool => $s['data'] >= $de);
+    }
+    if (isset($_GET['data_ate']) && $_GET['data_ate'] !== '') {
+        $ate = ler_data($_GET, 'data_ate', 'Data final');
+        $sessoes = array_filter($sessoes, fn(array $s): bool => $s['data'] <= $ate);
+    }
+    $q = ler_filtro('q', 'Busca');
+    if ($q !== '') {
+        // A busca vale para título, descrição e nome do evento da sessão.
+        $nomes_eventos = array_column(repo_tabela('eventos'), 'nome', 'id');
+        $sessoes = array_filter($sessoes, fn(array $s): bool =>
+            filtro_texto_contem($q, [
+                $s['titulo'],
+                (string) $s['descricao'],
+                (string) ($nomes_eventos[(int) $s['evento_id']] ?? ''),
+            ]));
+    }
+    if (($_GET['com_vagas'] ?? '') === '1') {
+        $ocupacao = inscr_ocupacao_por_sessao();
+        $sessoes = array_filter($sessoes, fn(array $s): bool =>
+            (int) $s['vagas'] > ($ocupacao[(int) $s['id']]['confirmadas'] ?? 0));
+    }
+    if (($_GET['futuras'] ?? '') === '1') {
+        $sessoes = array_filter($sessoes, fn(array $s): bool => !inscr_sessao_ja_comecou($s));
     }
 
     $ordenadas = repo_ordenar(array_values($sessoes), ['data', 'hora_inicio', 'titulo']);
@@ -527,46 +742,98 @@ function acao_listar_sessoes(): void
 }
 
 /**
- * Valida tudo o que uma sessão precisa respeitar e devolve os campos prontos
- * para gravar. Usada na criação e na edição, para as duas seguirem as mesmas
- * regras.
+ * Regras de uma sessão, aplicadas DENTRO da transação, com evento, espaço(s) e
+ * sessão já travados (ordem em travas.php). Usada na criação e na edição, para as
+ * duas seguirem as mesmas regras. Lança ErroNegocio (a transação é desfeita).
  *
- * @param int $id_atual 0 na criação; o id da sessão na edição.
+ * Tudo aqui decide com as linhas travadas ($atual, $evento, $local), nunca com
+ * leituras feitas antes do lock. As leituras comuns (buscar_conflito, contagem de
+ * inscrições) acontecem depois dos locks, então enxergam o que já foi confirmado.
+ *
+ * @param array      $campos valores finais que serão gravados
+ * @param array|null $atual  linha travada da sessão (null na criação)
+ * @param array      $evento linha travada do evento de destino
+ * @param array      $local  linha travada do espaço de destino
  */
-function validar_sessao(array $campos, int $id_atual): array
+function validar_sessao(PDO $pdo, array $campos, ?array $atual, array $evento, array $local): void
 {
-    $evento = obter_evento_ou_falhar($campos['evento_id']);
-    if ($evento['estado'] === 'cancelado') {
-        json_erro('O evento "' . $evento['nome'] . '" está cancelado e não aceita novas sessões.');
-    }
-
-    $local = obter_local_ou_falhar($campos['local_id']);
-
-    if ($campos['data'] < $evento['data_inicio'] || $campos['data'] > $evento['data_fim']) {
-        json_erro(sprintf(
-            'A data %s está fora do período do evento "%s" (%s a %s).',
-            formatar_br($campos['data']),
-            $evento['nome'],
-            formatar_br($evento['data_inicio']),
-            formatar_br($evento['data_fim'])
-        ));
-    }
+    $id_atual = $atual ? (int) $atual['id'] : 0;
+    $ativa    = $campos['estado'] === 'ativa';
 
     if ($campos['hora_fim'] <= $campos['hora_inicio']) {
-        json_erro('O horário de término precisa ser posterior ao horário de início.');
+        throw new ErroNegocio('O horário de término precisa ser posterior ao horário de início.');
     }
 
-    if ($campos['vagas'] > (int) $local['capacidade']) {
-        json_erro(sprintf(
-            'O %s tem capacidade para %d pessoas; a sessão pede %d vagas.',
-            $local['nome'],
-            (int) $local['capacidade'],
-            $campos['vagas']
-        ));
+    // Cancelar sempre é permitido: não exige evento ativo, espaço ativo nem janela.
+    if ($ativa) {
+        // Cobre também a reativação: sessão cancelada não volta em evento cancelado.
+        if ($evento['estado'] === 'cancelado') {
+            throw new ErroNegocio('O evento "' . $evento['nome'] . '" está cancelado e não aceita sessões ativas.');
+        }
+        if ((int) $local['ativo'] !== 1) {
+            throw new ErroNegocio('Este espaço está desativado e não pode receber sessões.');
+        }
+        if ($campos['data'] < $evento['data_inicio'] || $campos['data'] > $evento['data_fim']) {
+            throw new ErroNegocio(sprintf(
+                'A data %s está fora do período do evento "%s" (%s a %s).',
+                formatar_br($campos['data']),
+                $evento['nome'],
+                formatar_br($evento['data_inicio']),
+                formatar_br($evento['data_fim'])
+            ));
+        }
+        if ($campos['vagas'] > (int) $local['capacidade']) {
+            throw new ErroNegocio(sprintf(
+                'O %s tem capacidade para %d pessoas; a sessão pede %d vagas.',
+                $local['nome'],
+                (int) $local['capacidade'],
+                $campos['vagas']
+            ));
+        }
     }
 
-    // Sessão cancelada não reserva espaço, então não precisa da checagem.
-    if ($campos['estado'] !== 'cancelada') {
+    // Sessões no passado e remarcação.
+    $mudou_horario = !$atual
+        || $campos['data'] !== $atual['data']
+        || $campos['hora_inicio'] !== $atual['hora_inicio']
+        || $campos['hora_fim'] !== $atual['hora_fim'];
+
+    if ($mudou_horario) {
+        if ($atual && inscr_sessao_ja_comecou($atual)) {
+            throw new ErroNegocio('Esta sessão já começou; não é possível mudar data ou horário. Cancele-a, se for o caso.', 409);
+        }
+        if ($ativa && inscr_sessao_ja_comecou($campos)) {
+            throw new ErroNegocio('A data e o horário de início já passaram; escolha um horário futuro.');
+        }
+        // Remarcar com gente inscrita deixaria cada participante com um horário
+        // que ele não escolheu (e sem checagem de sobreposição). Cancela-se a
+        // sessão e cria-se outra: quem quiser, se inscreve de novo.
+        if ($atual && $ativa && inscr_contar_ativas($pdo, $id_atual) > 0) {
+            throw new ErroNegocio(
+                'Esta sessão já tem inscritos (ou fila de espera), então data e horário não podem mudar. '
+                . 'Cancele a sessão e crie outra no novo horário.',
+                409
+            );
+        }
+    }
+
+    // Vagas: nunca abaixo de quem já está confirmado.
+    if ($atual && $ativa && $campos['vagas'] < (int) $atual['vagas']) {
+        $confirmadas = inscr_contar_confirmadas($pdo, $id_atual);
+        if ($campos['vagas'] < $confirmadas) {
+            throw new ErroNegocio(sprintf(
+                'Não é possível reduzir as vagas para %d: já há %d inscrições confirmadas nesta sessão.',
+                $campos['vagas'],
+                $confirmadas
+            ), 409);
+        }
+    }
+
+    // Sessão cancelada não reserva espaço, então não precisa da checagem. A
+    // reativação passa por ela: o horário pode ter sido ocupado nesse meio tempo.
+    // O espaço está travado, então ninguém grava um conflito entre esta leitura
+    // e o INSERT/UPDATE que vem a seguir.
+    if ($ativa) {
         $conflito = buscar_conflito(
             $campos['local_id'],
             $campos['data'],
@@ -575,16 +842,29 @@ function validar_sessao(array $campos, int $id_atual): array
             $id_atual
         );
         if ($conflito) {
-            json_erro(mensagem_conflito($conflito), 409);
+            throw new ErroNegocio(mensagem_conflito($conflito), 409);
         }
     }
-
-    return $campos;
 }
 
+/** Só as colunas graváveis de uma linha de sessão (sem id nem criado_em). */
+function campos_gravaveis_da_sessao(array $linha): array
+{
+    return array_intersect_key($linha, array_flip(REPO_COLUNAS['sessoes']));
+}
+
+/**
+ * Criar sessão: trava evento -> espaço e só então confere conflito e grava.
+ *
+ * A linha do evento é travada com FOR UPDATE (e não FOR SHARE) por duas razões:
+ * o MariaDB do hospedeiro não aceita FOR SHARE, e FOR UPDATE também serializa
+ * com a edição do período e o cancelamento do evento — que travam a mesma linha
+ * —, de modo que não nasce sessão ativa dentro de um evento que está sendo
+ * cancelado ou encurtado.
+ */
 function acao_criar_sessao(array $corpo): void
 {
-    $campos = validar_sessao([
+    $campos = [
         'evento_id'   => ler_inteiro_positivo($corpo, 'evento_id', 'Evento'),
         'local_id'    => ler_inteiro_positivo($corpo, 'local_id', 'Espaço'),
         'titulo'      => ler_texto($corpo, 'titulo', 'Título', 1, LIMITE_TITULO),
@@ -594,49 +874,123 @@ function acao_criar_sessao(array $corpo): void
         'hora_fim'    => ler_hora($corpo, 'hora_fim', 'Hora de término'),
         'vagas'       => ler_inteiro_positivo($corpo, 'vagas', 'Vagas'),
         'estado'      => 'ativa',
-    ], 0);
+    ];
 
-    json_ok(montar_sessao(repo_inserir('sessoes', $campos)));
+    $id = transacao(function (PDO $pdo) use ($campos): int {
+        $evento = trv_travar_evento($pdo, $campos['evento_id']);
+        $local  = trv_travar_local($pdo, $campos['local_id']);
+
+        validar_sessao($pdo, $campos, null, $evento, $local);
+
+        return (int) repo_inserir('sessoes', $campos)['id'];
+    });
+
+    json_ok(montar_sessao(repo_buscar('sessoes', $id)));
 }
 
+/**
+ * Editar sessão. Ordem dos locks: evento(s) -> espaço(s) -> sessão (cada grupo em
+ * ordem crescente de id), depois inscrições. Como o espaço e o evento da sessão
+ * só são conhecidos lendo a sessão, uma leitura prévia (sem lock, fora da
+ * transação) diz o que travar; depois de travar a sessão confere-se que ela
+ * continua apontando para linhas já travadas — se outra requisição a moveu nesse
+ * intervalo, recusa-se com 409 em vez de decidir com lock insuficiente.
+ */
 function acao_atualizar_sessao(array $corpo): void
 {
     $id     = ler_inteiro_positivo($corpo, 'id', 'id');
-    $sessao = obter_sessao_ou_falhar($id);
+    $previa = obter_sessao_ou_falhar($id);
 
-    $estado = $sessao['estado'];
+    // Só o que veio no corpo é validado e entra em $mudancas; o resto vem da
+    // linha travada, dentro da transação.
+    $mudancas = [];
+    if (informado($corpo, 'evento_id')) {
+        $mudancas['evento_id'] = ler_inteiro_positivo($corpo, 'evento_id', 'Evento');
+    }
+    if (informado($corpo, 'local_id')) {
+        $mudancas['local_id'] = ler_inteiro_positivo($corpo, 'local_id', 'Espaço');
+    }
+    if (informado($corpo, 'titulo')) {
+        $mudancas['titulo'] = ler_texto($corpo, 'titulo', 'Título', 1, LIMITE_TITULO);
+    }
+    if (array_key_exists('descricao', $corpo)) {
+        $mudancas['descricao'] = ler_texto_opcional($corpo, 'descricao', 'Descrição', LIMITE_DESCRICAO);
+    }
+    if (informado($corpo, 'data')) {
+        $mudancas['data'] = ler_data($corpo, 'data', 'Data');
+    }
+    if (informado($corpo, 'hora_inicio')) {
+        $mudancas['hora_inicio'] = ler_hora($corpo, 'hora_inicio', 'Hora de início');
+    }
+    if (informado($corpo, 'hora_fim')) {
+        $mudancas['hora_fim'] = ler_hora($corpo, 'hora_fim', 'Hora de término');
+    }
+    if (informado($corpo, 'vagas')) {
+        $mudancas['vagas'] = ler_inteiro_positivo($corpo, 'vagas', 'Vagas');
+    }
     if (informado($corpo, 'estado')) {
-        $estado = (string) $corpo['estado'];
+        $estado = valor_escalar($corpo, 'estado', 'Estado');
         if (!in_array($estado, ['ativa', 'cancelada'], true)) {
             json_erro('Estado de sessão inválido. Use "ativa" ou "cancelada".');
         }
+        $mudancas['estado'] = $estado;
     }
 
-    $campos = validar_sessao([
-        'evento_id'   => informado($corpo, 'evento_id')   ? ler_inteiro_positivo($corpo, 'evento_id', 'Evento')     : (int) $sessao['evento_id'],
-        'local_id'    => informado($corpo, 'local_id')    ? ler_inteiro_positivo($corpo, 'local_id', 'Espaço')      : (int) $sessao['local_id'],
-        'titulo'      => informado($corpo, 'titulo')      ? ler_texto($corpo, 'titulo', 'Título', 1, LIMITE_TITULO) : $sessao['titulo'],
-        'descricao'   => array_key_exists('descricao', $corpo)
-            ? ler_texto_opcional($corpo, 'descricao', 'Descrição', LIMITE_DESCRICAO)
-            : $sessao['descricao'],
-        'data'        => informado($corpo, 'data')        ? ler_data($corpo, 'data', 'Data')                    : $sessao['data'],
-        'hora_inicio' => informado($corpo, 'hora_inicio') ? ler_hora($corpo, 'hora_inicio', 'Hora de início')   : $sessao['hora_inicio'],
-        'hora_fim'    => informado($corpo, 'hora_fim')    ? ler_hora($corpo, 'hora_fim', 'Hora de término')     : $sessao['hora_fim'],
-        'vagas'       => informado($corpo, 'vagas')       ? ler_inteiro_positivo($corpo, 'vagas', 'Vagas')      : (int) $sessao['vagas'],
-        'estado'      => $estado,
-    ], $id);
+    $eventos_a_travar = [(int) $previa['evento_id'], $mudancas['evento_id'] ?? (int) $previa['evento_id']];
+    $locais_a_travar  = [(int) $previa['local_id'],  $mudancas['local_id']  ?? (int) $previa['local_id']];
 
-    json_ok(montar_sessao(repo_atualizar('sessoes', $id, $campos)));
+    transacao(function (PDO $pdo) use ($id, $mudancas, $eventos_a_travar, $locais_a_travar): void {
+        $eventos = trv_travar_eventos($pdo, $eventos_a_travar);
+        $locais  = trv_travar_locais($pdo, $locais_a_travar);
+        $atual   = trv_travar_sessao($pdo, $id);   // relida já com tudo travado
+
+        if (!isset($eventos[(int) $atual['evento_id']]) || !isset($locais[(int) $atual['local_id']])) {
+            throw new ErroNegocio('A sessão foi alterada por outra requisição enquanto você editava. Recarregue e tente de novo.', 409);
+        }
+
+        $campos = array_merge(campos_gravaveis_da_sessao($atual), $mudancas);
+
+        // Cancelar leva as inscrições junto, na mesma transação: não sobra
+        // inscrição ativa em sessão cancelada.
+        if ($campos['estado'] === 'cancelada' && $atual['estado'] !== 'cancelada') {
+            inscr_cancelar_todas_da_sessao($pdo, $id);
+        }
+
+        validar_sessao($pdo, $campos, $atual, $eventos[$campos['evento_id']], $locais[$campos['local_id']]);
+
+        repo_atualizar('sessoes', $id, $campos);
+
+        // Mais vagas liberam a fila de espera, na mesma transação.
+        if ($campos['estado'] === 'ativa' && $campos['vagas'] > (int) $atual['vagas']) {
+            inscr_promover_fila($pdo, $id, $campos['vagas']);
+        }
+    });
+
+    json_ok(montar_sessao(repo_buscar('sessoes', $id)));
 }
 
+/**
+ * Cancelamento (exclusão lógica) da sessão e de todas as inscrições dela, numa
+ * transação só. Só trava a sessão: não precisa de evento nem espaço, e um único
+ * lock não forma ciclo com nenhuma outra operação.
+ */
 function acao_deletar_sessao(array $corpo): void
 {
     $id = ler_inteiro_positivo($corpo, 'id', 'id');
     obter_sessao_ou_falhar($id);
 
-    repo_atualizar('sessoes', $id, ['estado' => 'cancelada']);
+    $inscricoes = transacao(function (PDO $pdo) use ($id): int {
+        $sessao = trv_travar_sessao($pdo, $id);
+        if ($sessao['estado'] === 'cancelada') {
+            return 0;   // já cancelada: nada a fazer
+        }
 
-    json_ok(['id' => $id]);
+        $pdo->prepare("UPDATE sessoes SET estado = 'cancelada' WHERE id = ?")->execute([$id]);
+
+        return inscr_cancelar_todas_da_sessao($pdo, $id);
+    });
+
+    json_ok(['id' => $id, 'inscricoes_canceladas' => $inscricoes]);
 }
 
 /**
@@ -673,6 +1027,9 @@ function acao_verificar_conflito(): void
  * ====================================================================== */
 
 $acao  = $_GET['action'] ?? '';
+if (!is_string($acao)) {   // ?action[]=x chegaria como lista
+    $acao = '';
+}
 $corpo = json_decode(file_get_contents('php://input'), true);
 if (!is_array($corpo)) {
     $corpo = [];
@@ -680,16 +1037,64 @@ if (!is_array($corpo)) {
 
 // Ações que alteram dados só aceitam POST.
 $somente_post = [
+    'login', 'logout',
     'criar_local', 'atualizar_local', 'deletar_local',
     'criar_evento', 'atualizar_evento', 'deletar_evento',
     'criar_sessao', 'atualizar_sessao', 'deletar_sessao',
+    'inscrever', 'cancelar_inscricao', 'remover_inscricao',
+    'criar_usuario', 'atualizar_usuario',
 ];
-if (in_array($acao, $somente_post, true) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_erro('A ação "' . $acao . '" exige o método POST.', 405);
+if (in_array($acao, $somente_post, true)) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        json_erro('A ação "' . $acao . '" exige o método POST.', 405);
+    }
+    // Trava contra CSRF: um formulário de outro site não consegue mandar este
+    // cabeçalho (exigiria autorização CORS, que esta API não concede).
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'fetch') {
+        json_erro('Requisição recusada.', 403);
+    }
 }
 
+// Quem pode fazer o quê. Ação que não está em nenhuma lista é negada.
+const ACOES_PUBLICAS      = ['login', 'logout', 'sessao_atual'];
+const ACOES_LOGADO        = ['listar_locais', 'listar_eventos', 'listar_sessoes'];
+const ACOES_ORGANIZADOR   = [
+    'criar_local', 'atualizar_local', 'deletar_local',
+    'criar_evento', 'atualizar_evento', 'deletar_evento',
+    'criar_sessao', 'atualizar_sessao', 'deletar_sessao',
+    'verificar_conflito', 'listar_inscricoes', 'remover_inscricao',
+];
+const ACOES_PARTICIPANTE  = ['inscrever', 'cancelar_inscricao', 'minhas_inscricoes'];
+const ACOES_ADMIN         = ['listar_usuarios', 'criar_usuario', 'atualizar_usuario'];
+
 try {
+    if (in_array($acao, ACOES_ADMIN, true)) {
+        exigir_papel(PAPEL_ADMIN);
+    } elseif (in_array($acao, ACOES_ORGANIZADOR, true)) {
+        exigir_papel(PAPEL_ORGANIZADOR);
+    } elseif (in_array($acao, ACOES_PARTICIPANTE, true)) {
+        $participante = exigir_papel(PAPEL_PARTICIPANTE);
+    } elseif (in_array($acao, ACOES_LOGADO, true)) {
+        exigir_login();
+    } elseif (!in_array($acao, ACOES_PUBLICAS, true)) {
+        json_erro('Ação desconhecida: ' . $acao, 404);
+    }
+
     switch ($acao) {
+        case 'login':              acao_login($corpo);            break;
+        case 'logout':             acao_logout();                 break;
+        case 'sessao_atual':       acao_sessao_atual();           break;
+
+        case 'inscrever':          acao_inscrever($corpo, $participante);           break;
+        case 'cancelar_inscricao': acao_cancelar_inscricao($corpo, $participante);  break;
+        case 'minhas_inscricoes':  acao_minhas_inscricoes($participante);           break;
+        case 'listar_inscricoes':  acao_listar_inscricoes();                        break;
+        case 'remover_inscricao':  acao_remover_inscricao($corpo);                  break;
+
+        case 'listar_usuarios':    acao_listar_usuarios();                          break;
+        case 'criar_usuario':      acao_criar_usuario($corpo);                      break;
+        case 'atualizar_usuario':  acao_atualizar_usuario($corpo);                  break;
+
         case 'listar_locais':      acao_listar_locais();          break;
         case 'criar_local':        acao_criar_local($corpo);      break;
         case 'atualizar_local':    acao_atualizar_local($corpo);  break;
@@ -710,6 +1115,9 @@ try {
         default:
             json_erro('Ação desconhecida: ' . $acao, 404);
     }
+} catch (ErroNegocio $erro) {
+    // Regra violada dentro de uma transação (já desfeita pelo rollback).
+    json_erro($erro->getMessage(), $erro->getCode() ?: 400);
 } catch (Throwable $erro) {
     // O detalhe técnico fica no log do servidor; o usuário recebe algo legível.
     error_log('[api] ' . $erro->getMessage());

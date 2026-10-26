@@ -6,9 +6,9 @@
  */
 
 // index.html está em frontend/, as demais telas em frontend/pages/.
-const API_BASE = window.location.pathname.includes('/pages/')
-  ? '../../backend/api.php'
-  : '../backend/api.php';
+// RAIZ_FRONTEND é o caminho relativo até a pasta frontend/ a partir da página atual.
+const RAIZ_FRONTEND = window.location.pathname.includes('/pages/') ? '../' : '';
+const API_BASE = `${RAIZ_FRONTEND}../backend/api.php`;
 
 /**
  * Executa uma ação da API. Manda POST quando há corpo, GET caso contrário.
@@ -22,22 +22,31 @@ async function chamar(action, { dados = null, query = {} } = {}) {
     }
   });
 
-  const opcoes = { method: dados ? 'POST' : 'GET' };
+  const opcoes = { method: dados ? 'POST' : 'GET', credentials: 'same-origin' };
   if (dados) {
-    opcoes.headers = { 'Content-Type': 'application/json' };
+    // X-Requested-With: o servidor recusa POST sem ele (proteção contra CSRF).
+    opcoes.headers = { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' };
     opcoes.body = JSON.stringify(dados);
   }
 
   let json;
+  let status = 0;
   try {
     const resposta = await fetch(`${API_BASE}?${params}`, opcoes);
+    status = resposta.status;
     json = await resposta.json();
   } catch (erro) {
     throw new Error('Não foi possível falar com o servidor. Confira se o PHP está rodando.');
   }
 
   if (!json.sucesso) {
-    throw new Error(json.erro || 'Erro desconhecido.');
+    // Sessão expirada no meio do uso: volta ao login (exceto na própria tela de login).
+    if (status === 401 && action !== 'login' && !window.location.pathname.endsWith('login.html')) {
+      window.location.href = `${RAIZ_FRONTEND}pages/login.html`;
+    }
+    const erro = new Error(json.erro || 'Erro desconhecido.');
+    erro.status = status;
+    throw erro;
   }
 
   return json.dados;
@@ -64,4 +73,28 @@ const API = {
 
   // Conflito de uso do espaço físico
   verificarConflito: (filtros) => chamar('verificar_conflito', { query: filtros }),
+
+  // Autenticação
+  login: (usuario, senha) => chamar('login', { dados: { usuario, senha } }),
+  logout: () => chamar('logout', { dados: {} }),
+  sessaoAtual: () => chamar('sessao_atual'),
+
+  // Participante
+  // listarSessoes/listarEventos aceitam, para o catálogo: q, data, data_de, data_ate,
+  // evento_id, local_id, com_vagas ('1'), futuras ('1').
+  // Cada sessão traz: vagas, confirmadas, em_espera, vagas_livres e minha_inscricao
+  // (null ou { estado: 'confirmada' | 'espera', posicao: number | null }).
+  inscrever: (sessao_id) => chamar('inscrever', { dados: { sessao_id } }),
+  cancelarInscricao: (sessao_id) => chamar('cancelar_inscricao', { dados: { sessao_id } }),
+  minhasInscricoes: (incluirCanceladas = false) =>
+    chamar('minhas_inscricoes', { query: { incluir_canceladas: incluirCanceladas ? '1' : '' } }),
+
+  // Organizador — passe { sessao_id } ou { evento_id }; devolve uma lista, uma entrada por sessão.
+  listarInscricoes: (filtro) => chamar('listar_inscricoes', { query: filtro }),
+  removerInscricao: (inscricao_id) => chamar('remover_inscricao', { dados: { inscricao_id } }),
+
+  // Administrador — contas de organizadores e participantes
+  listarUsuarios: () => chamar('listar_usuarios'),
+  criarUsuario: (dados) => chamar('criar_usuario', { dados }),
+  atualizarUsuario: (dados) => chamar('atualizar_usuario', { dados }),
 };
