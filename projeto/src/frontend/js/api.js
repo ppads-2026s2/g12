@@ -29,10 +29,29 @@ async function chamar(action, { dados = null, query = {} } = {}) {
     opcoes.body = JSON.stringify(dados);
   }
 
+  return executarRequisicao(action, `${API_BASE}?${params}`, opcoes);
+}
+
+/**
+ * Envia um formulário com arquivo (multipart/form-data). O navegador monta o
+ * Content-Type com o separador das partes, por isso ele não é definido aqui.
+ */
+async function enviarFormulario(action, formData) {
+  const opcoes = {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-Requested-With': 'fetch' },
+    body: formData,
+  };
+  return executarRequisicao(action, `${API_BASE}?${new URLSearchParams({ action })}`, opcoes);
+}
+
+/** Faz a requisição e aplica o contrato de resposta { sucesso, dados | erro }. */
+async function executarRequisicao(action, url, opcoes) {
   let json;
   let status = 0;
   try {
-    const resposta = await fetch(`${API_BASE}?${params}`, opcoes);
+    const resposta = await fetch(url, opcoes);
     status = resposta.status;
     json = await resposta.json();
   } catch (erro) {
@@ -107,6 +126,32 @@ const API = {
   // Sprint 4 — EaD (participante)
   minhasTransmissoes: () => chamar('minhas_transmissoes'),
   registrarEad: (sessao_id, codigo) => chamar('registrar_ead', { dados: { sessao_id, codigo } }),
+
+  // Sprint 4 — materiais
+  listarMateriais: (evento_id) => chamar('listar_materiais', { query: { evento_id } }),
+  // FormData com evento_id, sessao_id?, titulo, descricao?, tipo, publicar, e arquivo OU url.
+  enviarMaterial: (formData) => enviarFormulario('enviar_material', formData),
+  atualizarMaterial: (dados) => chamar('atualizar_material', { dados }),
+  removerMaterial: (id) => chamar('remover_material', { dados: { id } }),
+  materiaisPublicados: (evento_id = '') => chamar('materiais_publicados', { query: { evento_id } }),
+  // Endereço do arquivo (para <img src> e links); o servidor confere login e publicação.
+  urlMaterial: (id, baixar = false) =>
+    `${API_BASE}?${new URLSearchParams({ action: 'baixar_material', id, ...(baixar ? { download: '1' } : {}) })}`,
+
+  // Sprint 4 — certificados
+  listarCertificados: (evento_id) => chamar('listar_certificados', { query: { evento_id } }),
+  // { sessao_id, funcao, usuario } ou { sessao_id, funcao, nome, documento? }; carga_horas opcional.
+  adicionarColaborador: (dados) => chamar('adicionar_colaborador', { dados }),
+  removerColaborador: (colaborador_id) => chamar('remover_colaborador', { dados: { colaborador_id } }),
+  // { sessao_id } ou { evento_id } (todas as sessões que já terminaram).
+  emitirCertificados: (dados) => chamar('emitir_certificados', { dados }),
+  meusCertificados: () => chamar('meus_certificados'),
+  validarCertificado: (codigo) => chamar('validar_certificado', { query: { codigo } }),
+
+  // Sprint 4 — relatórios
+  relatorioGeral: () => chamar('relatorio_geral'),
+  relatorioEvento: (evento_id) => chamar('relatorio_evento', { query: { evento_id } }),
+  relatorioSessao: (sessao_id) => chamar('relatorio_sessao', { query: { sessao_id } }),
 
   // Administrador — contas de organizadores e participantes
   listarUsuarios: () => chamar('listar_usuarios'),

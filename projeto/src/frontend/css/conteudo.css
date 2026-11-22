@@ -1,0 +1,438 @@
+/* ==========================================================================
+   Sprint 4 — Materiais, certificados e relatórios
+   Reutiliza as variáveis e classes de style.css e inscricoes.css.
+   ========================================================================== */
+
+.opcional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.link-texto {
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+a.btn,
+a.btn-mini {
+  display: inline-block;
+  text-align: center;
+}
+
+.blocos-sessoes > .card + .card,
+.blocos-sessoes > * + * {
+  margin-top: 18px;
+}
+
+#blocos-certificados,
+#lista-publicados {
+  margin-top: 18px;
+}
+
+/* ---------------------------------------------------------- materiais --- */
+
+.opcoes-envio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+}
+
+.publicar-agora {
+  margin: 4px 0 14px;
+}
+
+.lista-materiais {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 760px) {
+  .lista-publicados .lista-materiais {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .colunas .lista-materiais {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.lista-materiais > .vazio {
+  grid-column: 1 / -1;
+}
+
+.cartao-material {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.cartao-material.rascunho {
+  border-style: dashed;
+  background: #fafafb;
+}
+
+.cartao-material h3 {
+  font-size: 15px;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+}
+
+.cartao-material .meta,
+.descricao-material {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.miniatura {
+  display: block;
+  margin: -14px -14px 8px;
+  border-radius: 12px 12px 0 0;
+  overflow: hidden;
+  background: #f1f2f4;
+  aspect-ratio: 16 / 10;
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.material-topo {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.tipo-material {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.selo-material {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  align-self: flex-start;
+}
+
+.selo-material.publicado {
+  background: var(--sucesso-bg);
+  color: #14532d;
+}
+
+.selo-material.rascunho {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+
+.acoes-material {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.grupo-materiais + .grupo-materiais {
+  margin-top: 26px;
+}
+
+.grupo-materiais > h2 {
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+/* ------------------------------------------------------- certificados --- */
+
+.resumo-certificados {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.form-colaborador {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.grade-colaborador {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 10px;
+}
+
+@media (min-width: 760px) {
+  .grade-colaborador {
+    grid-template-columns: 1fr 1.6fr 1fr;
+  }
+}
+
+.codigo-cert {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+tr.invalido td {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.codigo-input {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.situacao-certificado {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.situacao-certificado.valido {
+  background: var(--sucesso-bg);
+  color: #14532d;
+}
+
+.situacao-certificado.invalido {
+  background: var(--erro-bg);
+  color: var(--erro);
+}
+
+/* O certificado em si: folha A4 deitada. */
+.certificado {
+  margin: 22px auto 0;
+  max-width: 1000px;
+  aspect-ratio: 297 / 210;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 18px;
+  color: #17191d;
+  box-shadow: var(--shadow);
+}
+
+.cert-borda {
+  height: 100%;
+  border: 3px double #17191d;
+  padding: clamp(18px, 4vw, 46px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.cert-instituicao {
+  font-family: Inter, ui-sans-serif, sans-serif;
+  font-size: clamp(9px, 1.4vw, 12px);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: #6d737d;
+}
+
+.cert-titulo {
+  font-size: clamp(30px, 6vw, 58px);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-top: clamp(6px, 2vw, 18px);
+  line-height: 1.1;
+}
+
+.cert-subtitulo {
+  font-style: italic;
+  font-size: clamp(13px, 2vw, 19px);
+  color: #4b5059;
+}
+
+.cert-texto {
+  margin: auto 0;
+  max-width: 760px;
+  font-size: clamp(13px, 2vw, 19px);
+  line-height: 1.7;
+}
+
+.cert-nome {
+  font-size: 1.25em;
+}
+
+.cert-rodape {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  font-family: Inter, ui-sans-serif, sans-serif;
+}
+
+.cert-assinatura,
+.cert-verificacao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: clamp(9px, 1.3vw, 12px);
+}
+
+.cert-assinatura {
+  align-items: center;
+  min-width: 34%;
+}
+
+.cert-linha {
+  display: block;
+  width: 100%;
+  border-top: 1px solid #17191d;
+  margin-bottom: 4px;
+}
+
+.cert-verificacao {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cert-verificacao strong {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: clamp(11px, 1.6vw, 15px);
+  letter-spacing: .06em;
+}
+
+.cert-verificacao small,
+.cert-assinatura small {
+  color: #6d737d;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------- relatórios --- */
+
+#secao-evento,
+#secao-sessao {
+  margin-top: 18px;
+}
+
+.topo-relatorio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.topo-relatorio h2 {
+  font-size: 19px;
+  letter-spacing: -.02em;
+}
+
+.acoes-relatorio {
+  display: flex;
+  gap: 8px;
+}
+
+.bloco-relatorio {
+  margin-top: 16px;
+}
+
+.dica-relatorio {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+#tabelas-sessao h3 {
+  font-size: 15px;
+  margin: 18px 0 8px;
+}
+
+.tabela-relatorio td.num,
+.tabela-relatorio th {
+  white-space: nowrap;
+}
+
+.tabela-relatorio td.num {
+  text-align: right;
+}
+
+.tabela-relatorio tr.clicavel {
+  cursor: pointer;
+}
+
+.tabela-relatorio tr.clicavel:hover td,
+.tabela-relatorio tr.clicavel:focus td {
+  background: #f5f6f8;
+}
+
+.tabela-relatorio tr.cancelada td {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------- impressão --- */
+
+@media print {
+  .topbar,
+  .nao-imprimir,
+  .mensagens,
+  footer.rodape {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  main {
+    padding: 0;
+    max-width: none;
+  }
+
+  .card {
+    border: none;
+    padding: 0;
+    break-inside: avoid;
+  }
+
+  .tabela-wrap {
+    overflow: visible;
+  }
+
+  /* Página do certificado: só a folha, ocupando a página deitada. */
+  body[data-pagina="certificado"] main > :not(#area-certificado) {
+    display: none !important;
+  }
+
+  body[data-pagina="certificado"] .certificado {
+    margin: 0;
+    max-width: none;
+    width: 100%;
+    height: 100vh;
+    aspect-ratio: auto;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+
+/* Deitada: cabe o certificado e as tabelas largas dos relatórios. */
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Materiais — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+  <link rel="stylesheet" href="../css/conteudo.css">
+</head>
+<body data-pagina="gerenciar-materiais">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 4</span>
+        </div>
+      </div>
+      <nav></nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Organização</span>
+      <h1>Materiais</h1>
+      <p>
+        Envie fotos, slides e documentos de um evento ou de uma sessão, ou cadastre
+        um link (Google Slides, YouTube). O material começa como rascunho e só
+        aparece para os participantes depois de publicado.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <div class="colunas">
+      <section class="card">
+        <h2>Novo material</h2>
+        <p class="card-sub">Arquivos de até 10 MB. Para algo maior, use um link.</p>
+
+        <form id="form-material" novalidate>
+          <div class="campo">
+            <label for="material-evento">Evento</label>
+            <select id="material-evento">
+              <option value="">Carregando…</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="material-sessao">Sessão <span class="opcional">(opcional)</span></label>
+            <select id="material-sessao" disabled>
+              <option value="">Material do evento todo</option>
+            </select>
+          </div>
+
+          <div class="campo">
+            <label for="material-titulo">Título</label>
+            <input type="text" id="material-titulo" maxlength="120" placeholder="Slides da palestra de abertura">
+          </div>
+
+          <div class="campo">
+            <label for="material-descricao">Descrição <span class="opcional">(opcional)</span></label>
+            <textarea id="material-descricao" maxlength="2000"></textarea>
+          </div>
+
+          <div class="campo">
+            <label for="material-tipo">Tipo</label>
+            <select id="material-tipo">
+              <option value="slides">Slides (PDF, PPT, PPTX, ODP)</option>
+              <option value="foto">Foto (JPG, PNG, GIF, WEBP)</option>
+              <option value="documento">Documento (PDF, DOC, DOCX, XLS, XLSX, ODT)</option>
+              <option value="video">Vídeo (só por link)</option>
+            </select>
+          </div>
+
+          <div class="opcoes-envio">
+            <label class="check"><input type="radio" name="material-origem" value="arquivo" checked> Enviar arquivo</label>
+            <label class="check"><input type="radio" name="material-origem" value="link"> Informar link</label>
+          </div>
+
+          <div class="campo" id="campo-arquivo">
+            <label for="material-arquivo">Arquivo</label>
+            <input type="file" id="material-arquivo">
+            <small id="dica-arquivo"></small>
+          </div>
+
+          <div class="campo" id="campo-link" hidden>
+            <label for="material-url">Link</label>
+            <input type="url" id="material-url" maxlength="500" placeholder="https://docs.google.com/presentation/...">
+          </div>
+
+          <label class="check publicar-agora" for="material-publicar">
+            <input type="checkbox" id="material-publicar" checked>
+            Publicar agora (visível para os participantes)
+          </label>
+
+          <div class="acoes-form">
+            <button type="submit" class="btn primary" id="salvar-material">Salvar material</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Materiais do evento</h2>
+        <p class="card-sub" id="sub-lista">Escolha um evento para ver os materiais.</p>
+        <div id="lista-materiais" class="lista-materiais"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/materiais.js"></script>
+</body>
+</html>

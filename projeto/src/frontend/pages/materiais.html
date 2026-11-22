@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Materiais — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+  <link rel="stylesheet" href="../css/conteudo.css">
+</head>
+<body data-pagina="materiais">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 4</span>
+        </div>
+      </div>
+      <nav></nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Participante</span>
+      <h1>Materiais dos eventos</h1>
+      <p>Slides, fotos e documentos publicados pela organização.</p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <section class="card">
+      <div class="gerenciar-filtros">
+        <div class="campo">
+          <label for="filtro-evento-material">Evento</label>
+          <select id="filtro-evento-material">
+            <option value="">Todos os eventos</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="filtro-tipo-material">Tipo</label>
+          <select id="filtro-tipo-material">
+            <option value="">Todos os tipos</option>
+            <option value="slides">Slides</option>
+            <option value="foto">Fotos</option>
+            <option value="documento">Documentos</option>
+            <option value="video">Vídeos</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div id="lista-publicados" class="lista-publicados">
+      <p class="carregando">Carregando materiais…</p>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/materiais.js"></script>
+</body>
+</html>

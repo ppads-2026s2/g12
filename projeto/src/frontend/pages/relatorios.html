@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatórios — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+  <link rel="stylesheet" href="../css/presenca.css">
+  <link rel="stylesheet" href="../css/conteudo.css">
+</head>
+<body data-pagina="relatorios">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 4</span>
+        </div>
+      </div>
+      <nav></nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Organização</span>
+      <h1>Relatórios</h1>
+      <p>
+        Inscrições, presenças e participação, do geral para o detalhe: todos os
+        eventos, as sessões de um evento e a lista nominal de uma sessão. A taxa de
+        presença considera só as sessões que já terminaram. Cada tabela pode ser
+        exportada em CSV (abre no Excel) ou impressa.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens nao-imprimir"></div>
+
+    <section class="card" id="secao-geral">
+      <div class="topo-relatorio">
+        <h2>Todos os eventos</h2>
+        <div class="acoes-relatorio nao-imprimir">
+          <button type="button" class="btn" id="csv-geral">Exportar CSV</button>
+          <button type="button" class="btn" id="imprimir">Imprimir</button>
+        </div>
+      </div>
+      <div id="numeros-geral" class="resumo-presenca"></div>
+      <div id="tabela-geral" class="bloco-relatorio"><p class="carregando">Carregando…</p></div>
+    </section>
+
+    <section class="card" id="secao-evento" hidden>
+      <div class="topo-relatorio">
+        <h2 id="titulo-evento"></h2>
+        <div class="acoes-relatorio nao-imprimir">
+          <button type="button" class="btn" id="csv-evento">Exportar CSV</button>
+        </div>
+      </div>
+      <div id="numeros-evento" class="resumo-presenca"></div>
+      <div id="tabela-evento" class="bloco-relatorio"></div>
+    </section>
+
+    <section class="card" id="secao-sessao" hidden>
+      <div class="topo-relatorio">
+        <div>
+          <h2 id="titulo-sessao"></h2>
+          <p class="bloco-sessao-meta" id="meta-sessao"></p>
+        </div>
+        <div class="acoes-relatorio nao-imprimir">
+          <button type="button" class="btn" id="csv-sessao">Exportar CSV</button>
+        </div>
+      </div>
+      <div id="tabelas-sessao"></div>
+    </section>
+  </main>
+
+  <footer class="rodape nao-imprimir">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/relatorios.js"></script>
+</body>
+</html>

@@ -5,13 +5,17 @@
  * Grupo G12 — PPADS-2026s2
  * Sprint 3: cadastro de espaços, eventos e sessões, conflito de uso do espaço
  * físico, login por papel e inscrições com fila de espera.
+ * Sprint 4: presença (inscritos, não inscritos e EaD), materiais, certificados
+ * e relatórios — em presencas.php, materiais.php, certificados.php e relatorios.php.
  *
  * Contrato de resposta:
  *   { "sucesso": true,  "dados": ... }
  *   { "sucesso": false, "erro": "mensagem legível" }
  *
- * Códigos: 200 ok · 400 dados inválidos · 404 não encontrado
- *          405 método incorreto · 409 conflito de espaço · 500 erro interno
+ * Códigos: 200 ok · 400 dados inválidos · 401 sem login · 403 sem permissão
+ *          404 não encontrado · 405 método incorreto · 409 conflito com o estado
+ *          atual (espaço ocupado, presença já registrada...) · 413 arquivo grande
+ *          demais · 500 erro interno
  *
  * Os dados vêm de repositorio.php (MySQL via PDO) — ver config.php.
  */
@@ -23,6 +27,9 @@ require_once __DIR__ . '/inscricoes.php';
 require_once __DIR__ . '/usuarios.php';
 require_once __DIR__ . '/travas.php';
 require_once __DIR__ . '/presencas.php';
+require_once __DIR__ . '/materiais.php';
+require_once __DIR__ . '/certificados.php';
+require_once __DIR__ . '/relatorios.php';
 
 const LIMITE_TITULO    = 120;
 const LIMITE_ENDERECO  = 255;
@@ -1046,6 +1053,8 @@ $somente_post = [
     'criar_usuario', 'atualizar_usuario',
     'registrar_presenca', 'checkin_codigo', 'registrar_avulso', 'remover_presenca',
     'configurar_transmissao', 'validar_ead', 'registrar_ead',
+    'enviar_material', 'atualizar_material', 'remover_material',
+    'adicionar_colaborador', 'remover_colaborador', 'emitir_certificados',
 ];
 if (in_array($acao, $somente_post, true)) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1059,8 +1068,8 @@ if (in_array($acao, $somente_post, true)) {
 }
 
 // Quem pode fazer o quê. Ação que não está em nenhuma lista é negada.
-const ACOES_PUBLICAS      = ['login', 'logout', 'sessao_atual'];
-const ACOES_LOGADO        = ['listar_locais', 'listar_eventos', 'listar_sessoes'];
+const ACOES_PUBLICAS      = ['login', 'logout', 'sessao_atual', 'validar_certificado'];
+const ACOES_LOGADO        = ['listar_locais', 'listar_eventos', 'listar_sessoes', 'baixar_material'];
 const ACOES_ORGANIZADOR   = [
     'criar_local', 'atualizar_local', 'deletar_local',
     'criar_evento', 'atualizar_evento', 'deletar_evento',
@@ -1069,10 +1078,15 @@ const ACOES_ORGANIZADOR   = [
     // Sprint 4 — presença
     'listar_presencas', 'registrar_presenca', 'checkin_codigo', 'registrar_avulso',
     'remover_presenca', 'configurar_transmissao', 'validar_ead',
+    // Sprint 4 — materiais, certificados e relatórios
+    'listar_materiais', 'enviar_material', 'atualizar_material', 'remover_material',
+    'listar_certificados', 'adicionar_colaborador', 'remover_colaborador', 'emitir_certificados',
+    'relatorio_geral', 'relatorio_evento', 'relatorio_sessao',
 ];
 const ACOES_PARTICIPANTE  = [
     'inscrever', 'cancelar_inscricao', 'minhas_inscricoes',
     'minhas_transmissoes', 'registrar_ead',   // Sprint 4 — EaD
+    'materiais_publicados', 'meus_certificados',
 ];
 const ACOES_ADMIN         = ['listar_usuarios', 'criar_usuario', 'atualizar_usuario'];
 
@@ -1131,6 +1145,27 @@ try {
         case 'validar_ead':            acao_validar_ead($corpo, $organizador);           break;
         case 'minhas_transmissoes':    acao_minhas_transmissoes($participante);          break;
         case 'registrar_ead':          acao_registrar_ead($corpo, $participante);        break;
+
+        // Sprint 4 — materiais (materiais.php)
+        case 'listar_materiais':       acao_listar_materiais();                          break;
+        case 'enviar_material':        acao_enviar_material($organizador);               break;
+        case 'atualizar_material':     acao_atualizar_material($corpo);                  break;
+        case 'remover_material':       acao_remover_material($corpo);                    break;
+        case 'materiais_publicados':   acao_materiais_publicados();                      break;
+        case 'baixar_material':        acao_baixar_material(usuario_atual());            break;
+
+        // Sprint 4 — certificados (certificados.php)
+        case 'listar_certificados':    acao_listar_certificados();                       break;
+        case 'adicionar_colaborador':  acao_adicionar_colaborador($corpo);               break;
+        case 'remover_colaborador':    acao_remover_colaborador($corpo);                 break;
+        case 'emitir_certificados':    acao_emitir_certificados($corpo, $organizador);   break;
+        case 'meus_certificados':      acao_meus_certificados($participante);            break;
+        case 'validar_certificado':    acao_validar_certificado();                       break;
+
+        // Sprint 4 — relatórios (relatorios.php)
+        case 'relatorio_geral':        acao_relatorio_geral();                           break;
+        case 'relatorio_evento':       acao_relatorio_evento();                          break;
+        case 'relatorio_sessao':       acao_relatorio_sessao();                          break;
 
         default:
             json_erro('Ação desconhecida: ' . $acao, 404);

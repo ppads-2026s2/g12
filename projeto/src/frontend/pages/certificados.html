@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificados — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+  <link rel="stylesheet" href="../css/conteudo.css">
+</head>
+<body data-pagina="certificados">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 4</span>
+        </div>
+      </div>
+      <nav></nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Organização</span>
+      <h1>Certificados</h1>
+      <p>
+        Um certificado por sessão para quem teve presença (inscrito, não inscrito ou
+        EaD validado), para os palestrantes e para os voluntários. A emissão é feita
+        depois que a sessão termina; cada certificado tem um código que qualquer
+        pessoa confere em <a class="link-texto" href="certificado.html" target="_blank" rel="noopener">Validar certificado</a>.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <section class="card">
+      <div class="gerenciar-filtros">
+        <div class="campo">
+          <label for="filtro-evento">Evento</label>
+          <select id="filtro-evento">
+            <option value="">Carregando…</option>
+          </select>
+        </div>
+        <div class="campo gerenciar-atualizar">
+          <button type="button" class="btn primary" id="emitir-evento" disabled>Emitir para todas as sessões realizadas</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="blocos-certificados" class="blocos-sessoes">
+      <div class="vazio">Escolha um evento.</div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/certificados.js"></script>
+</body>
+</html>
