@@ -28,6 +28,11 @@
 --
 -- Pode ser importado de novo: nada é duplicado (WHERE NOT EXISTS e INSERT IGNORE
 -- sobre as chaves UNIQUE). Não usa ids fixos, para não colidir com dados reais.
+--
+-- Para RECRIAR a demonstração em outro dia (as datas não se movem sozinhas),
+-- renomeie o evento antigo e importe o 007 e o 009 de novo:
+--     UPDATE eventos SET nome = CONCAT(nome, ' (', id, ')')
+--     WHERE nome = 'Jornada de Engenharia de Software';
 
 SET NAMES utf8mb4;
 
