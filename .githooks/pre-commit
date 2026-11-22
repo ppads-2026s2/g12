@@ -1,0 +1,13 @@
+#!/bin/sh
+# Ative uma vez por clone:  git config core.hooksPath .githooks
+# Recusa commit que contenha credenciais do banco.
+if git diff --cached --name-only | grep -qE '(config\.local\.php|\.env)$'; then
+  echo "BLOQUEADO: arquivo de credenciais no commit." >&2; exit 1
+fi
+if git diff --cached -U0 | grep -E '^\+' | grep -E "DB_SENHA[[:space:]]*=[[:space:]]*'[^']+'" | grep -vq "sua-senha-aqui"; then
+  echo "BLOQUEADO: senha do banco em texto no commit." >&2; exit 1
+fi
+if git diff --cached -U0 | grep -E '^\+' | grep -qE "sql[0-9]{3}\.(infinityfree|byetcluster|epizy)\."; then
+  echo "BLOQUEADO: host real do banco no commit." >&2; exit 1
+fi
+exit 0

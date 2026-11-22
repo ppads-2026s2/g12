@@ -1,13 +1,17 @@
-# Sistema de Gestão de Eventos e Auditórios — Sprint 3
+# Sistema de Gestão de Eventos e Auditórios — versão final (Sprint 4)
 
 **Grupo G12 — PPADS-2026s2**
 Giovanni Suppo (10438719) · Henrique Durão (10438068)
 
 Cadastro de **espaços**, **eventos** e **sessões**, com **gestão de conflito de uso
-do espaço físico**, e — a partir da Sprint 3 — **login por papel, catálogo com
-filtros, inscrição com controle de capacidade, fila de espera com promoção
-automática e a área "Minhas inscrições"**. Decisões de arquitetura em
-[`docs/arquitetura.md`](../docs/arquitetura.md).
+do espaço físico**; na Sprint 3, **login por papel, catálogo com filtros, inscrição
+com controle de capacidade, fila de espera com promoção automática e a área "Minhas
+inscrições"**; e, na Sprint 4, **controle de presença** (inscritos, não inscritos e
+alunos EaD da TV Mackenzie), **materiais**, **certificados** e **relatórios**.
+
+- Implantação (hospedagem, banco, credenciais): [`docs/implantacao.md`](../docs/implantacao.md)
+- Uso das telas e roteiro de demonstração: [`docs/manual-de-uso.md`](../docs/manual-de-uso.md)
+- Decisões de arquitetura: [`docs/arquitetura.md`](../docs/arquitetura.md)
 
 ## Como rodar
 
@@ -38,8 +42,8 @@ Abra **http://localhost:8000/frontend/pages/login.html**
 | Usuário | Senha | Papel | O que pode |
 |---|---|---|---|
 | `admin` | `1234` | administrador | Criar organizadores e participantes, redefinir senhas, ativar/desativar contas (tela Usuários) |
-| `organizador` | `1234` | organizador | Cadastrar espaços, eventos e sessões; ver e remover inscrições |
-| `aluno` | `1234` | participante | Ver o catálogo, inscrever-se, cancelar, ver "Minhas inscrições" |
+| `organizador` | `1234` | organizador | Cadastrar espaços, eventos e sessões; ver e remover inscrições; registrar presença e validar EaD; publicar materiais; emitir certificados; relatórios |
+| `aluno` | `1234` | participante | Ver o catálogo, inscrever-se, cancelar, ver "Minhas inscrições" (com o código de check-in); presença EaD; materiais; "Meus certificados" |
 
 (`ana`, `bruno` e `carla`, também com senha `1234`, são participantes de apoio
 para testar a fila de espera.) As permissões são conferidas **na API**, em toda
@@ -60,6 +64,20 @@ ação — esconder botões na tela não é a proteção.
 - **Concorrência:** cada operação roda em transação, travando a sessão
   (`SELECT … FOR UPDATE`); duas pessoas disputando a última vaga são atendidas
   uma de cada vez.
+
+## Sprint 4 — presença, materiais, certificados e relatórios
+
+| Funcionalidade | Regras principais | Código |
+|---|---|---|
+| **Presença dos inscritos** | Só inscrição confirmada; uma presença por pessoa e sessão (`UNIQUE` no banco); a partir do dia da sessão; check-in pela lista ou pelo código pessoal que o participante vê em "Minhas inscrições" | `backend/presencas.php` · tela `presenca.html` |
+| **Não inscritos que entraram no dia** | Com conta (login) ou sem conta (nome + RA/e-mail); só se couber no espaço, guardando o lugar dos inscritos confirmados que ainda não chegaram | `backend/presencas.php` · tela `presenca.html` |
+| **EaD — TV Mackenzie (YouTube)** | Organizador cadastra o link e mostra um código na transmissão; o aluno envia o código na tela EaD dentro do prazo; a presença fica pendente até o organizador aprovar | `backend/presencas.php` · telas `presenca.html` e `ead.html` |
+| **Materiais** | Arquivo de até 10 MB (lista fechada de extensões e conteúdo conferido) ou link; rascunho/publicado; download só pela API | `backend/materiais.php` · telas `gerenciar-materiais.html` e `materiais.html` |
+| **Certificados** | Um por sessão, para presentes (inscritos, não inscritos, EaD aprovados), palestrantes e voluntários; só depois do fim da sessão; código de verificação único; presença desfeita invalida o certificado; validação pública | `backend/certificados.php` · telas `certificados.html`, `meus-certificados.html` e `certificado.html` |
+| **Relatórios** | Todos os eventos → sessões → lista nominal; taxa de presença só das sessões realizadas; CSV e impressão | `backend/relatorios.php` · tela `relatorios.html` |
+
+Como as demais operações, presença e emissão de certificados rodam em transação com
+a linha da sessão travada (`SELECT … FOR UPDATE`).
 
 ## Os três níveis
 
@@ -124,22 +142,40 @@ A última linha é a que prova a modelagem: o conflito é do espaço, não do ev
 ```
 projeto/src/
 ├── backend/
+│   ├── .htaccess             # só o api.php é acessível pelo navegador
 │   ├── config.php            # conexão PDO com o MySQL + helpers de resposta
 │   ├── config.local.php      # credenciais do banco — não versionar
 │   ├── repositorio.php       # carrega a persistência
 │   ├── repositorio_mysql.php # acesso às tabelas (PDO)
-│   └── api.php               # roteador de endpoints e regras de negócio
+│   ├── api.php               # roteador: permissões e endpoints
+│   ├── auth.php              # login e papéis
+│   ├── travas.php            # ordem dos locks (SELECT … FOR UPDATE)
+│   ├── inscricoes.php        # inscrição e fila de espera
+│   ├── usuarios.php          # contas (administrador)
+│   ├── presencas.php         # Sprint 4: presença, não inscritos e EaD
+│   ├── materiais.php         # Sprint 4: materiais (upload e links)
+│   ├── certificados.php      # Sprint 4: emissão e validação de certificados
+│   ├── relatorios.php        # Sprint 4: relatórios
+│   └── uploads/              # arquivos enviados (bloqueado ao acesso direto)
 └── frontend/
-    ├── index.html       # visão geral: eventos com suas sessões
+    ├── index.html                    # visão geral: eventos com suas sessões
     ├── pages/
-    │   ├── locais.html  # cadastro de espaços
-    │   ├── eventos.html # cadastro de eventos
-    │   └── sessoes.html # cadastro de sessões + aviso de conflito
-    ├── js/
-    │   ├── api.js       # wrapper único de fetch
-    │   ├── app.js       # lógica das telas
-    │   └── validate.js  # validação de formulários
-    └── css/style.css
+    │   ├── login.html
+    │   ├── locais.html, eventos.html, sessoes.html   # cadastros
+    │   ├── catalogo.html, minhas-inscricoes.html     # participante
+    │   ├── gerenciar-inscricoes.html, usuarios.html
+    │   ├── presenca.html             # Sprint 4: presença (organizador)
+    │   ├── ead.html                  # Sprint 4: presença EaD (participante)
+    │   ├── gerenciar-materiais.html  # Sprint 4: materiais (organizador)
+    │   ├── materiais.html            # Sprint 4: materiais (participante)
+    │   ├── certificados.html         # Sprint 4: emissão (organizador)
+    │   ├── meus-certificados.html    # Sprint 4: participante
+    │   ├── certificado.html          # Sprint 4: certificado e validação (público)
+    │   └── relatorios.html           # Sprint 4: relatórios (organizador)
+    ├── js/                   # api.js (único ponto de fetch), auth.js, app.js e um
+    │                         # arquivo por tela (presenca.js, ead.js, materiais.js,
+    │                         # certificados.js, relatorios.js…)
+    └── css/                  # style.css, inscricoes.css, presenca.css, conteudo.css
 ```
 
 ### Banco de dados e migrations
@@ -155,6 +191,10 @@ rodam em ordem, pelo phpMyAdmin (selecione o banco e use *Importar*):
 | `003_usuarios_e_inscricoes.sql` | Tabelas `usuarios` e `inscricoes` (com `UNIQUE (sessao_id, usuario_id)`). |
 | `004_dados_inscricoes.sql` | Logins de teste (senha `1234`), um evento com datas relativas a hoje e inscrições de exemplo; o cabeçalho do arquivo lista cenários de teste. |
 | `005_admin_usuarios.sql` | Papel `admin` e o login `admin` (senha `1234`; troque depois). Importe depois do 003. |
+| `006_presencas.sql` | Sprint 4: tabelas `presencas` e `transmissoes` (EaD). |
+| `007_dados_presenca.sql` | Sprint 4: evento de demonstração com sessões realizadas e uma sessão **hoje**, inscrições, presenças e EaD. Importe no dia da apresentação. |
+| `008_materiais_certificados.sql` | Sprint 4: tabelas `materiais`, `colaboradores` (palestrantes/voluntários) e `certificados`. |
+| `009_dados_certificados.sql` | Sprint 4: palestrantes, voluntário e materiais de demonstração. |
 
 O MySQL do InfinityFree só aceita conexões de dentro da hospedagem; para rodar
 no computador, aponte `config.local.php` para um MySQL local. A regra de conflito
