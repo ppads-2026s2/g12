@@ -22,6 +22,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/inscricoes.php';
 require_once __DIR__ . '/usuarios.php';
 require_once __DIR__ . '/travas.php';
+require_once __DIR__ . '/presencas.php';
 
 const LIMITE_TITULO    = 120;
 const LIMITE_ENDERECO  = 255;
@@ -1043,6 +1044,8 @@ $somente_post = [
     'criar_sessao', 'atualizar_sessao', 'deletar_sessao',
     'inscrever', 'cancelar_inscricao', 'remover_inscricao',
     'criar_usuario', 'atualizar_usuario',
+    'registrar_presenca', 'checkin_codigo', 'registrar_avulso', 'remover_presenca',
+    'configurar_transmissao', 'validar_ead', 'registrar_ead',
 ];
 if (in_array($acao, $somente_post, true)) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1063,15 +1066,21 @@ const ACOES_ORGANIZADOR   = [
     'criar_evento', 'atualizar_evento', 'deletar_evento',
     'criar_sessao', 'atualizar_sessao', 'deletar_sessao',
     'verificar_conflito', 'listar_inscricoes', 'remover_inscricao',
+    // Sprint 4 — presença
+    'listar_presencas', 'registrar_presenca', 'checkin_codigo', 'registrar_avulso',
+    'remover_presenca', 'configurar_transmissao', 'validar_ead',
 ];
-const ACOES_PARTICIPANTE  = ['inscrever', 'cancelar_inscricao', 'minhas_inscricoes'];
+const ACOES_PARTICIPANTE  = [
+    'inscrever', 'cancelar_inscricao', 'minhas_inscricoes',
+    'minhas_transmissoes', 'registrar_ead',   // Sprint 4 — EaD
+];
 const ACOES_ADMIN         = ['listar_usuarios', 'criar_usuario', 'atualizar_usuario'];
 
 try {
     if (in_array($acao, ACOES_ADMIN, true)) {
         exigir_papel(PAPEL_ADMIN);
     } elseif (in_array($acao, ACOES_ORGANIZADOR, true)) {
-        exigir_papel(PAPEL_ORGANIZADOR);
+        $organizador = exigir_papel(PAPEL_ORGANIZADOR);
     } elseif (in_array($acao, ACOES_PARTICIPANTE, true)) {
         $participante = exigir_papel(PAPEL_PARTICIPANTE);
     } elseif (in_array($acao, ACOES_LOGADO, true)) {
@@ -1111,6 +1120,17 @@ try {
         case 'deletar_sessao':     acao_deletar_sessao($corpo);   break;
 
         case 'verificar_conflito': acao_verificar_conflito();     break;
+
+        // Sprint 4 — presença (presencas.php)
+        case 'listar_presencas':       acao_listar_presencas();                          break;
+        case 'registrar_presenca':     acao_registrar_presenca($corpo, $organizador);    break;
+        case 'checkin_codigo':         acao_checkin_codigo($corpo, $organizador);        break;
+        case 'registrar_avulso':       acao_registrar_avulso($corpo, $organizador);      break;
+        case 'remover_presenca':       acao_remover_presenca($corpo, $organizador);      break;
+        case 'configurar_transmissao': acao_configurar_transmissao($corpo);              break;
+        case 'validar_ead':            acao_validar_ead($corpo, $organizador);           break;
+        case 'minhas_transmissoes':    acao_minhas_transmissoes($participante);          break;
+        case 'registrar_ead':          acao_registrar_ead($corpo, $participante);        break;
 
         default:
             json_erro('Ação desconhecida: ' . $acao, 404);

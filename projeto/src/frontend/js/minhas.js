@@ -72,9 +72,23 @@
       `${formatarData(sessao.data)} · ${sessao.hora_inicio.slice(0, 5)} às ${sessao.hora_fim.slice(0, 5)}`
     ));
 
+    // Sprint 4: presença registrada ou código para o check-in na entrada.
+    const presenca = inscricao.presenca;
+    if (presenca && presenca.estado === 'presente') {
+      cartao.appendChild(elemento('p', 'presenca-ok',
+        presenca.origem === 'ead' ? 'Presença EaD registrada.' : 'Presença registrada.'));
+    } else if (presenca && presenca.estado === 'pendente') {
+      cartao.appendChild(elemento('p', 'aviso-inscricao', 'Presença EaD aguardando validação da organização.'));
+    } else if (inscricao.codigo_checkin && !cancelada) {
+      const caixa = elemento('div', 'checkin-participante');
+      caixa.appendChild(elemento('span', null, 'Código de check-in — mostre na entrada'));
+      caixa.appendChild(elemento('strong', 'codigo-checkin', inscricao.codigo_checkin));
+      cartao.appendChild(caixa);
+    }
+
     if (sessao.estado === 'cancelada') {
       cartao.appendChild(elemento('p', 'aviso-inscricao', 'Esta sessão foi cancelada pela organização.'));
-    } else if (sessao.ja_comecou) {
+    } else if (sessao.ja_comecou && !(presenca && presenca.estado === 'presente')) {
       cartao.appendChild(elemento('p', 'aviso-inscricao', 'Esta sessão já começou.'));
     }
 

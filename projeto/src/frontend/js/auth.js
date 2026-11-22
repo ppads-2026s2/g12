@@ -31,10 +31,12 @@ const Auth = (() => {
       ['Eventos', 'pages/eventos.html'],
       ['Sessões', 'pages/sessoes.html'],
       ['Inscrições', 'pages/gerenciar-inscricoes.html'],
+      ['Presença', 'pages/presenca.html'],
     ],
     participante: [
       ['Catálogo', 'pages/catalogo.html'],
       ['Minhas inscrições', 'pages/minhas-inscricoes.html'],
+      ['EaD', 'pages/ead.html'],
     ],
   };
 

@@ -1,0 +1,205 @@
+/* ==========================================================================
+   Sprint 4 — Presença (organizador), EaD (participante) e código de check-in
+   Reutiliza as variáveis e classes de style.css e inscricoes.css.
+   ========================================================================== */
+
+#painel-presenca > * + *,
+#painel-presenca > .colunas {
+  margin-top: 18px;
+}
+
+#sem-sessao {
+  margin-top: 18px;
+}
+
+a.btn {
+  display: inline-block;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ resumo ---- */
+
+.resumo-presenca {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (min-width: 760px) {
+  .resumo-presenca {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+
+.numero-presenca {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fafafb;
+}
+
+.numero-presenca strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.numero-presenca span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.numero-presenca.destaque {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.numero-presenca.destaque span {
+  color: rgba(255, 255, 255, .75);
+}
+
+.cabecalho-presenca .aviso-inscricao {
+  margin-top: 14px;
+}
+
+/* ------------------------------------------------------------- selos ---- */
+
+.selo-presenca {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.selo-presenca.presente,
+.selo-presenca.aberta {
+  background: var(--sucesso-bg);
+  color: #14532d;
+}
+
+.selo-presenca.pendente {
+  background: var(--aviso-bg);
+  color: var(--aviso);
+}
+
+.selo-presenca.recusada {
+  background: var(--erro-bg);
+  color: var(--erro);
+}
+
+.selo-presenca.ausente {
+  background: #f1f2f4;
+  color: var(--muted);
+}
+
+.cartao-inscricao > .selo-presenca {
+  align-self: flex-start;
+  margin-bottom: 8px;
+}
+
+/* ------------------------------------------------------- formulários ---- */
+
+.codigo-input {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 18px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.opcoes-avulso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+}
+
+.colunas-ead {
+  margin-bottom: 18px;
+}
+
+.painel-codigo {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  background: #fafafb;
+}
+
+.codigo-grande {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: clamp(32px, 7vw, 46px);
+  letter-spacing: .1em;
+  margin: 4px 0;
+}
+
+.topo-ead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.topo-ead h3 {
+  font-size: 15px;
+}
+
+/* --------------------------------------------- participante (EaD) ------- */
+
+.link-transmissao {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.form-ead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.form-ead .codigo-input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+/* -------------------------------------- código em "Minhas inscrições" --- */
+
+.checkin-participante {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.checkin-participante span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.codigo-checkin {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 24px;
+  letter-spacing: .12em;
+}
+
+.presenca-ok {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: var(--sucesso-bg);
+  color: #14532d;
+  font-size: 12px;
+  font-weight: 700;
+}

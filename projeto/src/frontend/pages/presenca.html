@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presença — G12</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/inscricoes.css">
+  <link rel="stylesheet" href="../css/presenca.css">
+</head>
+<body data-pagina="presenca">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">G12</div>
+        <div>
+          <strong>Eventos e Auditórios</strong>
+          <span>PPADS-2026s2 · Sprint 4</span>
+        </div>
+      </div>
+      <nav></nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <span class="eyebrow">Organização</span>
+      <h1>Presença</h1>
+      <p>
+        Registre quem compareceu a cada sessão: os inscritos confirmados (pela lista
+        ou pelo código de check-in), quem entrou no dia sem inscrição e os alunos
+        EaD que assistiram pela TV Mackenzie no YouTube.
+      </p>
+    </div>
+
+    <div id="mensagens" class="mensagens"></div>
+
+    <section class="card">
+      <div class="gerenciar-filtros">
+        <div class="campo">
+          <label for="filtro-evento">Evento</label>
+          <select id="filtro-evento">
+            <option value="">Carregando…</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="filtro-sessao">Sessão</label>
+          <select id="filtro-sessao" disabled>
+            <option value="">Escolha o evento primeiro</option>
+          </select>
+        </div>
+        <div class="campo gerenciar-atualizar">
+          <button type="button" class="btn" id="atualizar-presenca">Atualizar</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="sem-sessao" class="vazio">Escolha um evento e uma sessão para registrar a presença.</div>
+
+    <div id="painel-presenca" hidden>
+      <section class="card cabecalho-presenca">
+        <div class="bloco-sessao-topo">
+          <div>
+            <h2 id="titulo-sessao"></h2>
+            <p class="bloco-sessao-meta" id="meta-sessao"></p>
+          </div>
+          <span id="estado-sessao"></span>
+        </div>
+        <div id="resumo-presenca" class="resumo-presenca"></div>
+        <p id="aviso-presenca" class="aviso-inscricao" hidden></p>
+      </section>
+
+      <div class="colunas">
+        <section class="card">
+          <h2>Check-in por código</h2>
+          <p class="card-sub">
+            O participante mostra o código que aparece em "Minhas inscrições".
+          </p>
+          <form id="form-checkin" novalidate>
+            <div class="campo">
+              <label for="checkin-codigo">Código de check-in</label>
+              <input type="text" id="checkin-codigo" class="codigo-input" maxlength="9"
+                     autocomplete="off" autocapitalize="characters" placeholder="K7P-2QX">
+            </div>
+            <div class="acoes-form">
+              <button type="submit" class="btn primary" id="botao-checkin">Registrar presença</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Registrar não inscrito</h2>
+          <p class="card-sub">
+            Para quem entrou no dia sem inscrição. Só é aceito se houver lugar no
+            espaço (o lugar dos inscritos confirmados fica guardado).
+          </p>
+          <form id="form-avulso" novalidate>
+            <div class="opcoes-avulso">
+              <label class="check"><input type="radio" name="avulso-tipo" value="conta" checked> Tem conta no sistema</label>
+              <label class="check"><input type="radio" name="avulso-tipo" value="sem-conta"> Não tem conta</label>
+            </div>
+            <div id="avulso-com-conta">
+              <div class="campo">
+                <label for="avulso-usuario">Usuário (login)</label>
+                <input type="text" id="avulso-usuario" maxlength="40" autocomplete="off" placeholder="carla">
+              </div>
+            </div>
+            <div id="avulso-sem-conta" hidden>
+              <div class="campo">
+                <label for="avulso-nome">Nome completo</label>
+                <input type="text" id="avulso-nome" maxlength="120" placeholder="Nome que sairá no certificado">
+              </div>
+              <div class="campo">
+                <label for="avulso-documento">RA ou e-mail</label>
+                <input type="text" id="avulso-documento" maxlength="120" placeholder="10412345 ou nome@email.com">
+              </div>
+            </div>
+            <div class="acoes-form">
+              <button type="submit" class="btn primary" id="botao-avulso">Registrar</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Inscritos confirmados</h2>
+        <p class="card-sub">Marque quem chegou. Quem está na fila de espera e aparecer entra como não inscrito.</p>
+        <div id="lista-inscritos"></div>
+      </section>
+
+      <section class="card">
+        <h2>Não inscritos que entraram no dia</h2>
+        <div id="lista-avulsos"></div>
+      </section>
+
+      <section class="card">
+        <h2>EaD — TV Mackenzie (YouTube)</h2>
+        <p class="card-sub">
+          Cadastre o link da transmissão e mostre o código durante a live. O aluno EaD
+          digita o código na tela "EaD" e a presença dele fica pendente até você validar.
+        </p>
+
+        <div class="colunas colunas-ead">
+          <form id="form-transmissao" novalidate>
+            <div class="campo">
+              <label for="transmissao-link">Link da transmissão</label>
+              <input type="url" id="transmissao-link" maxlength="255" placeholder="https://www.youtube.com/watch?v=...">
+            </div>
+            <div class="campo">
+              <label for="transmissao-prazo">Prazo depois do fim da sessão (horas)</label>
+              <input type="number" id="transmissao-prazo" min="1" max="168" step="1" value="24">
+              <small>Quem assiste à gravação pode enviar o código até esse prazo.</small>
+            </div>
+            <div class="acoes-form">
+              <button type="submit" class="btn primary" id="botao-transmissao">Salvar transmissão</button>
+              <button type="button" class="btn perigo" id="botao-desativar-transmissao" hidden>Desativar</button>
+            </div>
+          </form>
+
+          <div id="painel-codigo-ead" class="painel-codigo" hidden>
+            <span class="eyebrow">Código para mostrar na transmissão</span>
+            <strong id="codigo-ead" class="codigo-grande"></strong>
+            <p id="janela-ead" class="sub"></p>
+            <div class="acoes-form">
+              <button type="button" class="btn" id="botao-novo-codigo">Gerar novo código</button>
+              <a id="link-transmissao" class="btn" target="_blank" rel="noopener noreferrer">Abrir transmissão</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="topo-ead">
+          <h3>Envios dos alunos EaD</h3>
+          <button type="button" class="btn" id="botao-aprovar-todos" hidden>Aprovar todos os pendentes</button>
+        </div>
+        <div id="lista-ead"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <strong>Grupo G12</strong> · Giovanni Suppo (10438719) · Henrique Durão (10438068)
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/validate.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="../js/presenca.js"></script>
+</body>
+</html>

@@ -376,7 +376,7 @@ function acao_minhas_inscricoes(array $usuario): void
         : "'confirmada', 'espera'";
 
     $consulta = db()->prepare(
-        "SELECT i.id AS inscricao_id, i.estado, i.entrou_em,
+        "SELECT i.id AS inscricao_id, i.usuario_id, i.estado, i.entrou_em,
                 CASE WHEN i.estado = 'espera' THEN (
                     SELECT COUNT(*) FROM inscricoes f
                     WHERE f.sessao_id = i.sessao_id AND f.estado = 'espera'
@@ -385,11 +385,14 @@ function acao_minhas_inscricoes(array $usuario): void
                 s.id AS sessao_id, s.titulo, s.data, s.hora_inicio, s.hora_fim,
                 s.estado AS sessao_estado,
                 e.id AS evento_id, e.nome AS evento_nome,
-                l.id AS local_id, l.nome AS local_nome
+                l.id AS local_id, l.nome AS local_nome,
+                p.estado AS presenca_estado, p.origem AS presenca_origem
          FROM inscricoes i
          JOIN sessoes s ON s.id = i.sessao_id
          JOIN eventos e ON e.id = s.evento_id
          JOIN locais  l ON l.id = s.local_id
+         LEFT JOIN presencas p
+                ON p.sessao_id = i.sessao_id AND p.usuario_id = i.usuario_id AND p.estado <> 'removida'
          WHERE i.usuario_id = ? AND i.estado IN ($estados)
          ORDER BY s.data, s.hora_inicio, s.id"
     );
@@ -403,6 +406,14 @@ function acao_minhas_inscricoes(array $usuario): void
             'estado'         => $l['estado'],
             'posicao'        => $l['posicao'] === null ? null : (int) $l['posicao'],
             'pode_cancelar'  => in_array($l['estado'], ['confirmada', 'espera'], true) && !$comecou,
+            // Sprint 4: código que o participante mostra na entrada (só inscrição
+            // confirmada em sessão ativa) e a situação da presença dele.
+            'codigo_checkin' => $l['estado'] === 'confirmada' && $l['sessao_estado'] === 'ativa'
+                ? pres_formatar_codigo(pres_codigo_checkin($l))
+                : null,
+            'presenca'       => $l['presenca_estado'] === null
+                ? null
+                : ['estado' => $l['presenca_estado'], 'origem' => $l['presenca_origem']],
             'sessao'         => [
                 'id'          => (int) $l['sessao_id'],
                 'titulo'      => $l['titulo'],

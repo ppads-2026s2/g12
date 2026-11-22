@@ -93,6 +93,21 @@ const API = {
   listarInscricoes: (filtro) => chamar('listar_inscricoes', { query: filtro }),
   removerInscricao: (inscricao_id) => chamar('remover_inscricao', { dados: { inscricao_id } }),
 
+  // Sprint 4 — presença (organizador)
+  listarPresencas: (sessao_id) => chamar('listar_presencas', { query: { sessao_id } }),
+  registrarPresenca: (sessao_id, usuario_id) => chamar('registrar_presenca', { dados: { sessao_id, usuario_id } }),
+  checkinCodigo: (sessao_id, codigo) => chamar('checkin_codigo', { dados: { sessao_id, codigo } }),
+  // { sessao_id, usuario } para quem tem conta; { sessao_id, nome, documento } para quem não tem.
+  registrarAvulso: (dados) => chamar('registrar_avulso', { dados }),
+  removerPresenca: (presenca_id) => chamar('remover_presenca', { dados: { presenca_id } }),
+  configurarTransmissao: (dados) => chamar('configurar_transmissao', { dados }),
+  // { presenca_id, aprovar } para um envio; { sessao_id } aprova todos os pendentes.
+  validarEad: (dados) => chamar('validar_ead', { dados }),
+
+  // Sprint 4 — EaD (participante)
+  minhasTransmissoes: () => chamar('minhas_transmissoes'),
+  registrarEad: (sessao_id, codigo) => chamar('registrar_ead', { dados: { sessao_id, codigo } }),
+
   // Administrador — contas de organizadores e participantes
   listarUsuarios: () => chamar('listar_usuarios'),
   criarUsuario: (dados) => chamar('criar_usuario', { dados }),
