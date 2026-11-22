@@ -1,0 +1,9 @@
+# Só o api.php pode ser chamado pelo navegador. Os demais arquivos PHP
+# (config.local.php com as credenciais, inclusive) nunca são servidos direto.
+<Files "*.php">
+    Require all denied
+</Files>
+<Files "api.php">
+    Require all granted
+</Files>
+Options -Indexes

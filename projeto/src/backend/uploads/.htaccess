@@ -1,0 +1,3 @@
+# Arquivos enviados não são acessados direto: o download passa pelo api.php,
+# que confere login e publicação. Nada aqui é executado.
+Require all denied

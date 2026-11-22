@@ -1,5 +1,12 @@
 # Credenciais do banco — nunca versionar
 projeto/src/backend/config.local.php
+*.local.php
+.env
+.env.*
+
+# Arquivos enviados pelos organizadores (materiais) — ficam só no servidor
+projeto/src/backend/uploads/*
+!projeto/src/backend/uploads/.htaccess
 
 # Pasta do agendador da ferramenta de desenvolvimento
 .claude/

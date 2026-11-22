@@ -16,6 +16,11 @@
  * ---------------------------------------------------------------------------
  */
 
+// Erros do PHP nunca vão para a tela: uma falha de conexão poderia mostrar host
+// e usuário do banco. O detalhe fica só no log do servidor.
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+
 // Credenciais: variáveis de ambiente G12_DB_* (testes e MySQL local) têm
 // prioridade; sem elas, vale o config.local.php.
 if (getenv('G12_DB_NOME') !== false) {
